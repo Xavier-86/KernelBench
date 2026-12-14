@@ -1,0 +1,4 @@
+x
+subtract
+gemm.weight
+gemm.bias

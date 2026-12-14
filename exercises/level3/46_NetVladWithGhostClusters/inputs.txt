@@ -1,0 +1,4 @@
+descriptors
+centers
+assignment_weight
+assignment_bias

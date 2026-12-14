@@ -1,0 +1,8 @@
+sequence
+initial_hidden
+weight_ih
+weight_hh
+bias_ih
+bias_hh
+readout_weight
+readout_bias

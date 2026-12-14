@@ -1,0 +1,15 @@
+features
+layer0_weight
+layer0_bias
+layer1_weight
+layer1_bias
+layer2_weight
+layer2_bias
+layer3_weight
+layer3_bias
+layer4_weight
+layer4_bias
+layer5_weight
+layer5_bias
+classifier_weight
+classifier_bias
