@@ -1,8 +1,11 @@
 #pragma once
+#include "batch.cuh"
 #include <cub/block/block_reduce.cuh>
 
 // Use one block per group to compute the mean and variance once.
-__global__ void group_norm(const float* x, float* y, const float* weight, const float* bias,
+template<class Input>
+__global__ void group_norm(BatchView<Input> x, BatchView<float> y,
+                           BatchView<const float> weight, BatchView<const float> bias,
                            int group_size, int spatial_size, int channels) {
     using Block = cub::BlockReduce<float, 256>;
     __shared__ Block::TempStorage scratch;
@@ -25,6 +28,7 @@ __global__ void group_norm(const float* x, float* y, const float* weight, const 
     for (int j = threadIdx.x; j < group_size; j += blockDim.x) {
         int i = base + j;
         int c = i / spatial_size % channels;
-        y[i] = (x[i] - mean) * inv_std * weight[c] + bias[c];
+        float normalized = (x[i] - mean) * inv_std;
+        y[i] = weight.base ? normalized * weight[c] + bias[c] : normalized;
     }
 }

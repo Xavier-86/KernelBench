@@ -1,0 +1,56 @@
+#include "primitives.cuh"
+
+void solve(const Tensor* inputs, Tensor output, cudaStream_t stream) {
+    const Batch batch{output.instances};
+    auto image = batch_view<const float>(inputs[0]);
+    auto conv0_weight = batch_view<const float>(inputs[1]);
+    auto conv0_bias = batch_view<const float>(inputs[2]);
+    auto conv2_weight = batch_view<const float>(inputs[3]);
+    auto conv2_bias = batch_view<const float>(inputs[4]);
+    auto conv4_weight = batch_view<const float>(inputs[5]);
+    auto conv4_bias = batch_view<const float>(inputs[6]);
+
+    BatchScratch scratch(24576, batch, stream);
+    if (!scratch.data) return;
+
+    auto conv0_0 = scratch.view(0);
+    batch.parallel_for(4096, stream, [=] __device__ (int i) {
+        Window window{{1, 16, 16}, {1, 16, 16}, {1, 3, 3},
+                      {1, 1, 1}, {0, 1, 1}, {1, 1, 1}};
+        conv0_0[i] = convolution(i, image, conv0_weight, conv0_bias, window, 3, 8, 1, false);
+    });
+
+    auto relu_1 = scratch.view(4096);
+    batch.parallel_for(4096, stream, [=] __device__ (int i) {
+        relu_1[i] = fmaxf(conv0_0[i], 0.f);
+    });
+
+    auto conv2_2 = scratch.view(8192);
+    batch.parallel_for(4096, stream, [=] __device__ (int i) {
+        Window window{{1, 16, 16}, {1, 16, 16}, {1, 3, 3},
+                      {1, 1, 1}, {0, 1, 1}, {1, 1, 1}};
+        conv2_2[i] = convolution(i, relu_1, conv2_weight, conv2_bias, window, 8, 8, 1, false);
+    });
+
+    auto relu_3 = scratch.view(12288);
+    batch.parallel_for(4096, stream, [=] __device__ (int i) {
+        relu_3[i] = fmaxf(conv2_2[i], 0.f);
+    });
+
+    auto conv4_4 = scratch.view(16384);
+    batch.parallel_for(4096, stream, [=] __device__ (int i) {
+        Window window{{1, 16, 16}, {1, 16, 16}, {1, 3, 3},
+                      {1, 1, 1}, {0, 1, 1}, {1, 1, 1}};
+        conv4_4[i] = convolution(i, relu_3, conv4_weight, conv4_bias, window, 8, 8, 1, false);
+    });
+
+    auto residual_5 = scratch.view(20480);
+    batch.parallel_for(4096, stream, [=] __device__ (int i) {
+        residual_5[i] = relu_1[i] + conv4_4[i];
+    });
+
+    auto relu_6 = batch_view<float>(output);
+    batch.parallel_for(4096, stream, [=] __device__ (int i) {
+        relu_6[i] = fmaxf(residual_5[i], 0.f);
+    });
+}

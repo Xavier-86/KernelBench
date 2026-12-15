@@ -1,17 +1,11 @@
 #pragma once
-#include "exercise.cuh"
+#include "batch.cuh"
 #include <math_constants.h>
 
-// Assign one output element to each thread.
-template<class Function>
-__global__ void map_kernel(int n, Function f) {
-    int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < n) f(i);
-}
-
+// Convenience overload for solutions that launch one instance at a time.
 template<class Function>
 void parallel_for(int count, cudaStream_t stream, Function f) {
-    map_kernel<<<(count + 255) / 256, 256, 0, stream>>>(count, f);
+    Batch{1}.parallel_for(count, stream, f);
 }
 
 struct Volume {

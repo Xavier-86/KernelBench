@@ -1,2 +1,5 @@
 /build/
 /build-*/
+/solutions/
+/CMakeUserPresets.json
+/.cache/
