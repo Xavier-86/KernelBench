@@ -1,6 +1,17 @@
 # 2/31 Conv2d Min Add Multiply
 
-Apply NCHW cross-correlation using `conv.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group. Add `conv.bias` per output channel. Cap each value at 0.5, add `bias` per channel and multiply by 2.
+## Formula and calculation
+
+1. Apply NCHW cross-correlation using `conv.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group. Add `conv.bias` per output channel.
+2. Cap each value at 0.5, add `bias` per channel and multiply by 2.
+
+```text
+q = p + t
+z[b,o,p] = conv.bias[o] + sum_(c,t) x[b,c,q] * conv.weight[o,c,t]
+output = 2 * (min(z, 0.5) + bias)
+```
+
+- For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip out-of-range input coordinates `q`.
 
 ## Inputs and output
 

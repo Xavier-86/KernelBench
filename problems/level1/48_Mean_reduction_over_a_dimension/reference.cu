@@ -1,15 +1,29 @@
-#include "primitives.cuh"
+#include "problem.cuh"
 
-// Problem 1/48: 48_Mean_reduction_over_a_dimension
+__device__ double reduce_mean(const float* x, int count, int stride) {
+    double sum = 0;
+    for (int j = 0; j < count; ++j) sum += x[j * stride];
+    return sum / count;
+}
+
+__global__ void output_kernel(const float* x, float* out) {
+    int64_t instance = blockIdx.x;
+    int i = threadIdx.x;
+    if (i >= 66) return;
+    x += instance * 2112;
+    out += instance * 66;
+
+    out[i] = reduce_mean(x + i / 33 * 1056 + i % 33, 32, 33);
+}
+
 void solve(const Tensor* inputs, Tensor output, cudaStream_t stream) {
-    const Batch batch{output.instances};
+    const int instances = output.instances;
+    if (instances == 0) return;
     if (output.count != 66 ||
         inputs[0].count != 2112) return;
-    auto x = batch_view<const float>(inputs[0]);  // [2, 32, 33]
+    const float* x = inputs[0].fp32();  // [2, 32, 33]
 
     // mean
-    auto out = batch_view<float>(output);
-    batch.parallel_for(66, stream, [=] __device__ (int i) {
-        out[i] = reduce(x + i / 33 * 1056 + i % 33, 32, 33, Reduce::Mean);
-    });
+    float* out = output.fp32();
+    output_kernel<<<instances, 128, 0, stream>>>(x, out);
 }

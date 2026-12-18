@@ -1,6 +1,16 @@
 # 2/14 Gemm Divide Sum Scaling
 
+## Formula and calculation
+
 Compute `x @ weightᵀ` for each row. Divide by 2, sum each row and multiply each sum by 1.5.
+
+```text
+z = x @ weight^T
+output = 1.5 * sum_features(z / 2)
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

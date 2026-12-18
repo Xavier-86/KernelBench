@@ -1,6 +1,16 @@
 # 1/34 InstanceNorm
 
-Normalize each sample and channel independently over its height and width. Write `(x - mean) / sqrt(variance + 1e-5)` using population variance.
+## Formula and calculation
+
+Normalize each sample and channel independently over its height and width.
+
+```text
+R = x[b,c,:,:]
+m = mean(R)
+var = mean((R - m)^2)
+z = (x[b,c,h,w] - m) / sqrt(var + 1e-5)
+output[b,c,h,w] = z
+```
 
 ## Inputs and output
 

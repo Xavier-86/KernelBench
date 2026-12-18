@@ -61,9 +61,27 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[52]` | `classifier_bias` | float32 | `[10]` |
 | `output` | `output` | float32 | `[2, 10]` |
 
+## Formula and calculation
+
+Use NCHW order. For a convolution with `G` groups, stride `s` and padding `P`, let `C` and `O` be the input and output channel counts. Sum over local channels `j` from 0 to `C/G - 1` and all kernel offsets `t`. Treat out-of-bounds inputs as zero.
+
+For pooling, use the same spatial coordinates within each channel. Max pooling ignores out-of-bounds positions. Average pooling divides the sum by the full kernel area.
+
+For each linear layer, use the weight and bias with the corresponding name. Apply the transform to each row independently.
+
+```text
+g = floor(o / (O/G))
+c = g * (C/G) + j
+conv(x)[b,o,p] = bias[o] + sum_(j,t) weight[o,j,t] * x[b,c,s*p + t - P]
+max_pool(x)[b,c,p] = max_t x[b,c,s*p + t - P]
+avg_pool(x)[b,c,p] = mean_t x[b,c,s*p + t - P]
+linear(x)[j] = bias[j] + sum_k x[k] * weight[j,k]
+ReLU(x) = max(0, x)
+```
+
 ## Forward pass
 
-For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters.
+Use `sN` for the result of step `N`. Each step takes the preceding result unless another source is specified. Write `output = s63`.
 
 1. Apply `conv0` to `image` with a 3×3 kernel, stride 1, padding 1 and 1 group.
 2. Apply ReLU.
@@ -72,14 +90,14 @@ For each linear layer, compute `x @ weightᵀ + bias` using the matching paramet
 5. Apply `conv4` to step 4 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 6. Apply ReLU.
 7. Apply `conv6` to step 6 with a 1×1 kernel, stride 1, padding 0 and 1 group.
-8. Add the outputs of steps 2 and 7.
+8. Add `s2 + s7` elementwise.
 9. Apply ReLU.
 10. Apply `conv9` to step 9 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 11. Apply ReLU.
 12. Apply `conv11` to step 11 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 13. Apply ReLU.
 14. Apply `conv13` to step 13 with a 1×1 kernel, stride 1, padding 0 and 1 group.
-15. Add the outputs of steps 9 and 14.
+15. Add `s9 + s14` elementwise.
 16. Apply ReLU.
 17. Apply 2×2 max pooling to step 16 with stride 2 and padding 0.
 18. Apply `conv17` to step 17 with a 1×1 kernel, stride 1, padding 0 and 1 group.
@@ -87,14 +105,14 @@ For each linear layer, compute `x @ weightᵀ + bias` using the matching paramet
 20. Apply `conv19` to step 19 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 21. Apply ReLU.
 22. Apply `conv21` to step 21 with a 1×1 kernel, stride 1, padding 0 and 1 group.
-23. Add the outputs of steps 17 and 22.
+23. Add `s17 + s22` elementwise.
 24. Apply ReLU.
 25. Apply `conv24` to step 24 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 26. Apply ReLU.
 27. Apply `conv26` to step 26 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 28. Apply ReLU.
 29. Apply `conv28` to step 28 with a 1×1 kernel, stride 1, padding 0 and 1 group.
-30. Add the outputs of steps 24 and 29.
+30. Add `s24 + s29` elementwise.
 31. Apply ReLU.
 32. Apply 2×2 max pooling to step 31 with stride 2 and padding 0.
 33. Apply `conv32` to step 32 with a 1×1 kernel, stride 1, padding 0 and 1 group.
@@ -102,14 +120,14 @@ For each linear layer, compute `x @ weightᵀ + bias` using the matching paramet
 35. Apply `conv34` to step 34 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 36. Apply ReLU.
 37. Apply `conv36` to step 36 with a 1×1 kernel, stride 1, padding 0 and 1 group.
-38. Add the outputs of steps 2 and 7.
+38. Add `s32 + s37` elementwise.
 39. Apply ReLU.
 40. Apply `conv39` to step 39 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 41. Apply ReLU.
 42. Apply `conv41` to step 41 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 43. Apply ReLU.
 44. Apply `conv43` to step 43 with a 1×1 kernel, stride 1, padding 0 and 1 group.
-45. Add the outputs of steps 39 and 44.
+45. Add `s39 + s44` elementwise.
 46. Apply ReLU.
 47. Apply 2×2 max pooling to step 46 with stride 2 and padding 0.
 48. Apply `conv47` to step 47 with a 1×1 kernel, stride 1, padding 0 and 1 group.
@@ -117,17 +135,17 @@ For each linear layer, compute `x @ weightᵀ + bias` using the matching paramet
 50. Apply `conv49` to step 49 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 51. Apply ReLU.
 52. Apply `conv51` to step 51 with a 1×1 kernel, stride 1, padding 0 and 1 group.
-53. Add the outputs of steps 47 and 52.
+53. Add `s47 + s52` elementwise.
 54. Apply ReLU.
 55. Apply `conv54` to step 54 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 56. Apply ReLU.
 57. Apply `conv56` to step 56 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 58. Apply ReLU.
 59. Apply `conv58` to step 58 with a 1×1 kernel, stride 1, padding 0 and 1 group.
-60. Add the outputs of steps 54 and 59.
+60. Add `s54 + s59` elementwise.
 61. Apply ReLU.
 62. Apply 2×2 average pooling to step 61 with stride 2 and padding 0.
-63. Apply the final linear classifier.
+63. Apply `classifier(flatten_per_sample(s62))` in row-major order.
 
 ## CUDA implementation
 

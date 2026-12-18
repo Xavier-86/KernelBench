@@ -12,14 +12,24 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[3]` | `assignment_bias` | float32 | `[6]` |
 | `output` | `output` | float32 | `[2, 32]` |
 
-## Forward pass
+## Formula and calculation
 
-For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters.
+Omit the batch index and work on one sample at a time. Compute assignment probabilities over all six clusters, including the two ghost clusters. Keep only clusters 0 through 3 when accumulating residuals.
 
-1. Apply the `assignment` linear layer to each descriptor and take softmax over all clusters.
-2. Weight each descriptor minus its cluster center by its softmax assignment. Sum over descriptors and keep the first four clusters.
-3. Normalize the residual vector within each cluster.
-4. Flatten the clusters and apply L2 normalization.
+```text
+s = descriptors @ assignment_weight^T + assignment_bias
+m[j] = max_k s[j,k]
+a[j,k] = exp(s[j,k] - m[j]) / sum_l exp(s[j,l] - m[j])
+R[k,:] = sum_j a[j,k] * (descriptors[j,:] - centers[k,:])
+```
+
+Normalize each residual across its eight features. Flatten the four vectors in cluster order and normalize again.
+
+```text
+U[k,:] = R[k,:] / sqrt(sum_f R[k,f]^2)
+v = flatten(U)
+output = v / sqrt(sum_i v[i]^2)
+```
 
 ## CUDA implementation
 

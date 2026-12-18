@@ -1,6 +1,12 @@
 # 1/47 Sum reduction over a dimension
 
-Sum over axis 1 and keep it as a singleton dimension. Write `output[b,0,j] = sum_k x[b,k,j]`.
+## Formula and calculation
+
+Reduce axis 1 independently for each batch and column. Keep the reduced axis at size one.
+
+```text
+output[b,0,j] = sum_k x[b,k,j]
+```
 
 ## Inputs and output
 

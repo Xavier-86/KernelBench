@@ -1,6 +1,21 @@
 # 2/12 Gemm Multiply LeakyReLU
 
+## Formula and calculation
+
 Compute `x @ gemm.weightᵀ + gemm.bias` for each row. Multiply by 2 and apply leaky ReLU with negative slope 0.1.
+
+```text
+z = x @ gemm.weight^T + gemm.bias
+output = LeakyReLU(2 * z, 0.1)
+```
+
+**Operator formulas**
+
+```text
+LeakyReLU(v, a) = v if v >= 0, otherwise a * v
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
 
 ## Inputs and output
 

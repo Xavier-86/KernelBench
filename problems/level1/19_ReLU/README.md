@@ -1,6 +1,20 @@
 # 1/19 ReLU
 
-Apply ReLU elementwise. Write `output[i] = max(0, x[i])` for every element. For example, `[-2, 0, 3]` produces `[0, 0, 3]`. The checker requires exact values.
+## Formula and calculation
+
+Apply the function independently at every index `i`. Preserve the input shape. The checker requires exact values.
+
+```text
+v = x[i]
+output[i] = max(0, v)
+```
+
+**Worked example**
+
+```text
+x      = [-2, 0, 3]
+output = [0, 0, 3]
+```
 
 ## Inputs and output
 

@@ -1,6 +1,15 @@
 # 1/82 Depthwise 2D convolution
 
+## Formula and calculation
+
 Apply NCHW cross-correlation using `conv2d.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 8 groups.
+
+For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip out-of-range input coordinates `q`. Each depthwise filter reads only its own input channel.
+
+```text
+q = p + t
+output[b,o,p] = sum_t x[b,o,q] * conv2d.weight[o,0,t]
+```
 
 ## Inputs and output
 

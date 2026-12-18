@@ -1,6 +1,24 @@
 # 1/24 LogSoftmax
 
-For each row, let `z = x - max(x)`. Write `z - log(sum(exp(z)))`, reducing across the columns of that row.
+## Formula and calculation
+
+Normalize each row independently. Subtract the row maximum before exponentiation to avoid overflow.
+
+```text
+m = max_j x[i,j]
+z[j] = x[i,j] - m
+S = sum_j exp(z[j])
+output[i,j] = z[j] - log(S)
+```
+
+**Worked example**
+
+```text
+row = [1, 2, 3]
+z = [-2, -1, 0]
+S = exp(-2) + exp(-1) + 1 ≈ 1.5032
+output ≈ [-2.4076, -1.4076, -0.4076]
+```
 
 ## Inputs and output
 

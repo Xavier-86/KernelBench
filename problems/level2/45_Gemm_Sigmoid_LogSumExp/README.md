@@ -1,6 +1,24 @@
 # 2/45 Gemm Sigmoid LogSumExp
 
+## Formula and calculation
+
 Compute `h = sigmoid(x @ linear1.weightᵀ + linear1.bias)`. Compute `h @ linear2.weightᵀ + linear2.bias` and write the log-sum-exp of each row.
+
+```text
+h = sigmoid(x @ linear1.weight^T + linear1.bias)
+z = h @ linear2.weight^T + linear2.bias
+output = LSE_features(z)
+```
+
+**Operator formulas**
+
+```text
+sigmoid(v) = 1 / (1 + exp(-v))
+LSE(v) = m + log(sum_j exp(v[j] - m)), where m = max_j v[j]
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

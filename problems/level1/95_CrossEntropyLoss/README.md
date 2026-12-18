@@ -1,6 +1,15 @@
 # 1/95 CrossEntropyLoss
 
-Treat each row of `predictions` as logits. Compute log-softmax across the 128 classes, select the entry at the zero-based target index for each row and write the negative mean of the two selected values.
+## Formula and calculation
+
+For each row, subtract its largest logit and compute the negative log probability of the target class. Average the two losses.
+
+```text
+m = max_j predictions[b,j]
+z[j] = predictions[b,j] - m
+loss[b] = log(sum_j exp(z[j])) - z[targets[b]]
+output = (loss[0] + loss[1]) / 2
+```
 
 ## Inputs and output
 

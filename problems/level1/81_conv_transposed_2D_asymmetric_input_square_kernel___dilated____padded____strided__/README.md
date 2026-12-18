@@ -1,6 +1,15 @@
 # 1/81 Transposed 2D convolution
 
+## Formula and calculation
+
 Apply NCHW transposed convolution using `conv_transpose2d.weight` with kernel 3×3, stride 5×5, padding 1×1 and dilation 2×2. Use 1 group. Set output padding to 0×0.
+
+For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip noninteger or out-of-range input coordinates `q`.
+
+```text
+q = (p + [1,1] - t * [2,2]) / [5,5]
+output[b,o,p] = sum_(c,t) x[b,c,q] * conv_transpose2d.weight[c,o,t]
+```
 
 ## Inputs and output
 

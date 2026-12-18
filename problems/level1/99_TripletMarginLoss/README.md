@@ -1,6 +1,14 @@
 # 1/99 TripletMarginLoss
 
-For each row, define `d(v) = sqrt(sum((anchor - v + 1e-6)²))`. Write the mean of `max(0, d(positive) + 1 - d(negative))` over the two rows.
+## Formula and calculation
+
+Compute two Euclidean distances per row. Add epsilon to each coordinate difference before squaring. Apply the margin and average the losses.
+
+```text
+d(b,v) = sqrt(sum_j (anchor[b,j] - v[b,j] + 1e-6)^2)
+loss[b] = max(0, d(b,positive) + 1 - d(b,negative))
+output = (loss[0] + loss[1]) / 2
+```
 
 ## Inputs and output
 

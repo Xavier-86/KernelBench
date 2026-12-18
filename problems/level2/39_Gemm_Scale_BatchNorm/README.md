@@ -1,8 +1,22 @@
 # 2/39 Gemm Scale BatchNorm
 
+## Formula and calculation
+
 Compute `x @ gemm.weightᵀ + gemm.bias` for each row. Multiply by `scale` per feature and apply batch normalization.
 
-Use the supplied running mean and variance for each channel or feature, then apply the normalization weight and bias. Ignore the batch counter. Use `(v - mean) / sqrt(variance + 1e-5)` with population variance before any affine transform.
+```text
+z = x @ gemm.weight^T + gemm.bias
+output = BN(z * scale)
+```
+
+**Operator formulas**
+
+```text
+BN(v) = (v - bn.running_mean) / sqrt(bn.running_var + 1e-5) * bn.weight + bn.bias
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- Use the stored batch statistics per channel or feature. Ignore the batch counter.
 
 ## Inputs and output
 

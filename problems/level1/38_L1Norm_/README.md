@@ -1,6 +1,13 @@
 # 1/38 L1Norm
 
+## Formula and calculation
+
 Divide each element by the mean absolute value of its row, `sum(abs(row)) / 257`.
+
+```text
+m = sum_j abs(x[b,j]) / 257
+output[b,j] = x[b,j] / m
+```
 
 ## Inputs and output
 

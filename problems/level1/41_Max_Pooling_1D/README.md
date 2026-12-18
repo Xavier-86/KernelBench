@@ -1,6 +1,13 @@
 # 1/41 Max Pooling 1D
 
-Apply max pooling per sample and channel with kernel 8, stride 1, padding 4 and dilation 3. Ignore out-of-bounds positions.
+## Formula and calculation
+
+Apply max pooling per sample and channel with kernel 8, stride 1, padding 4 and dilation 3. Ignore out-of-bounds positions. For each output position `p`, visit every kernel offset `t`. Compute the input coordinates componentwise.
+
+```text
+q(t) = p * 1 - 4 + t * 3
+output[b,c,p] = max_t x[b,c,q(t)]
+```
 
 ## Inputs and output
 

@@ -21,20 +21,36 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[12]` | `gpt_down_bias` | float32 | `[16]` |
 | `output` | `output` | float32 | `[2, 16, 16]` |
 
+## Formula and calculation
+
+For each linear layer, use the weight and bias with the corresponding name. Apply the transform to each row independently.
+
+For each head and query position `p`, use the keys allowed by the attention step. Concatenate the two head outputs along the feature axis before the projection.
+
+```text
+linear(x)[j] = bias[j] + sum_k x[k] * weight[j,k]
+GELU(x) = 0.5 * x * (1 + erf(x / sqrt(2)))
+LayerNorm(x) = (x - mean(x)) / sqrt(mean((x - mean(x))^2) + 1e-5)
+score[p,j] = sum_k Q[p,k] * K[j,k] / sqrt(8)
+m = max_j score[p,j]
+a[p,j] = exp(score[p,j] - m) / sum_l exp(score[p,l] - m)
+head[p,d] = sum_j a[p,j] * V[j,d]
+```
+
 ## Forward pass
 
-For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters. For each attention head, apply softmax to the allowed key scores in `Q @ Kᵀ / sqrt(8)`, multiply by `V` and concatenate the heads before projection.
+Use `sN` for the result of step `N`. Each step takes the preceding result unless another source is specified. Write `output = s10`.
 
-1. Apply layer normalization over the last axis with epsilon 1e-5.
-2. Project queries, keys and values into two heads of width 8.
+1. Apply layer normalization over the last axis.
+2. Compute `Q = gpt_query(s1)`, `K = gpt_key(s1)` and `V = gpt_value(s1)`. Split each into two heads of width 8.
 3. Attend to all positions up to and including the current token.
-4. Compute `gpt_projection`.
-5. Add the residual connection.
-6. Apply layer normalization over the last axis with epsilon 1e-5.
-7. Compute `gpt_up`.
+4. Compute `gpt_projection(s3)` with the linear formula.
+5. Add `tokens + s4` elementwise.
+6. Apply layer normalization over the last axis.
+7. Compute `gpt_up(s6)` with the linear formula.
 8. Apply GELU.
-9. Compute `gpt_down`.
-10. Add the residual connection.
+9. Compute `gpt_down(s8)` with the linear formula.
+10. Add `s5 + s9` elementwise.
 
 ## CUDA implementation
 

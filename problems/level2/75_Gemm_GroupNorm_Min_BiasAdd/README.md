@@ -1,8 +1,25 @@
 # 2/75 Gemm GroupNorm Min BiasAdd
 
+## Formula and calculation
+
 Compute `x @ gemm.weightᵀ + gemm.bias` for each row. Apply group normalization with 512 groups. Take each row's minimum over features. Write `output[0,c,b,0] = minimum[b] + bias[0,c,0,0]`.
 
-Normalize each contiguous group of channels or features within a sample, including any spatial axes. Apply the supplied normalization weight and bias per channel or feature. Use `(v - mean) / sqrt(variance + 1e-5)` with population variance before any affine transform.
+```text
+z = x @ gemm.weight^T + gemm.bias
+m = min_features(GN(z, 512))
+output[0,c,b,0] = m[b] + bias[0,c,0,0]
+```
+
+**Operator formulas**
+
+```text
+normalize(v) = (v - mean(v)) / sqrt(mean((v - mean(v))^2) + 1e-5)
+GN(v, G) = normalize(v) * group_norm.weight + group_norm.bias
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- For `GN`, split the channels or features into `G` equal contiguous groups per sample. Normalize each group including all spatial positions, then apply the affine parameters per channel or feature.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

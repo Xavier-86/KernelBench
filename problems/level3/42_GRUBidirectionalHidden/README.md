@@ -14,12 +14,29 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[5]` | `bias_hh` | float32 | `[2, 24]` |
 | `output` | `output` | float32 | `[2, 2, 8]` |
 
-## Forward pass
+## Formula and calculation
 
-Process the sequence in time order using the supplied initial state. Run the second direction in reverse time order. Concatenate forward and reverse features at matching positions for sequence outputs. At each step compute `a = x @ weight_ihᵀ + bias_ih` and `b = h @ weight_hhᵀ + bias_hh` for the current direction.
+For each batch entry `b` and direction `d`, initialize `h = initial_hidden[d,b]`. Process direction 0 from the first time step to the last. Process direction 1 from the last time step to the first. Use `sigmoid(v) = 1 / (1 + exp(-v))` elementwise.
 
-1. Split each transform into reset, update and candidate blocks. Compute `r = sigmoid(a_r + b_r)`, `z = sigmoid(a_z + b_z)` and `n = tanh(a_n + r * b_n)`. Update `h = z * h + (1 - z) * n`.
-2. Write the final hidden state for each direction.
+At each time step `t`, update all eight hidden components together.
+
+```text
+a = sequence[t,b] @ weight_ih[d]^T + bias_ih[d]
+u = h @ weight_hh[d]^T + bias_hh[d]
+(ar, az, an) = split_into_three_equal_blocks(a)
+(ur, uz, un) = split_into_three_equal_blocks(u)
+r = sigmoid(ar + ur)
+z = sigmoid(az + uz)
+n = tanh(an + r * un)
+h = z * h + (1 - z) * n
+H[t,b,d] = h
+```
+
+Write the required result using the original time indices.
+
+```text
+output[d,b] = final h
+```
 
 ## CUDA implementation
 

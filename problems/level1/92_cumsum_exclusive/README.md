@@ -1,6 +1,12 @@
 # 1/92 cumsum exclusive
 
+## Formula and calculation
+
 For each row and column `j`, sum the entries strictly before `j`. Write zero in the first column.
+
+```text
+output[b,j] = sum_(0 <= k < j) x[b,k]
+```
 
 ## Inputs and output
 

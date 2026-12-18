@@ -25,24 +25,45 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[16]` | `classifier_bias` | float32 | `[10]` |
 | `output` | `output` | float32 | `[2, 10]` |
 
+## Formula and calculation
+
+Use NCHW order. For a convolution with `G` groups, stride `s` and padding `P`, let `C` and `O` be the input and output channel counts. Sum over local channels `j` from 0 to `C/G - 1` and all kernel offsets `t`. Treat out-of-bounds inputs as zero.
+
+For each linear layer, use the weight and bias with the corresponding name. Apply the transform to each row independently.
+
+For each head and query position `p`, use the keys allowed by the attention step. Concatenate the two head outputs along the feature axis before the projection.
+
+```text
+g = floor(o / (O/G))
+c = g * (C/G) + j
+conv(x)[b,o,p] = bias[o] + sum_(j,t) weight[o,j,t] * x[b,c,s*p + t - P]
+linear(x)[j] = bias[j] + sum_k x[k] * weight[j,k]
+GELU(x) = 0.5 * x * (1 + erf(x / sqrt(2)))
+LayerNorm(x) = (x - mean(x)) / sqrt(mean((x - mean(x))^2) + 1e-5)
+score[p,j] = sum_k Q[p,k] * K[j,k] / sqrt(8)
+m = max_j score[p,j]
+a[p,j] = exp(score[p,j] - m) / sum_l exp(score[p,l] - m)
+head[p,d] = sum_j a[p,j] * V[j,d]
+```
+
 ## Forward pass
 
-For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters. For each attention head, apply softmax to the allowed key scores in `Q @ Kᵀ / sqrt(8)`, multiply by `V` and concatenate the heads before projection.
+Use `sN` for the result of step `N`. Each step takes the preceding result unless another source is specified. Write `output = s14`.
 
 1. Apply `conv0` to `image` with a 4×4 kernel, stride 4, padding 0 and 1 group.
-2. Flatten the spatial dimensions and transpose to token-major order.
-3. Apply layer normalization over the last axis with epsilon 1e-5.
-4. Project queries, keys and values into two heads of width 8.
-5. Compute full attention using scaled query-key products.
-6. Compute `vision_projection`.
-7. Add the residual connection.
-8. Apply layer normalization over the last axis with epsilon 1e-5.
-9. Compute `vision_up`.
+2. Flatten the patch grid in row-major order and set `tokens[b,4*h+w,c] = patches[b,c,h,w]`.
+3. Apply layer normalization over the last axis.
+4. Compute `Q = vision_query(s3)`, `K = vision_key(s3)` and `V = vision_value(s3)`. Split each into two heads of width 8.
+5. Compute attention using every key in the sequence.
+6. Compute `vision_projection(s5)` with the linear formula.
+7. Add `s2 + s6` elementwise.
+8. Apply layer normalization over the last axis.
+9. Compute `vision_up(s8)` with the linear formula.
 10. Apply GELU.
-11. Compute `vision_down`.
-12. Add the residual connection.
-13. Average the patch tokens.
-14. Apply the final linear classifier.
+11. Compute `vision_down(s10)` with the linear formula.
+12. Add `s7 + s11` elementwise.
+13. Average the 16 patch tokens separately for each sample and feature.
+14. Compute `classifier(s13)` for each sample.
 
 ## CUDA implementation
 

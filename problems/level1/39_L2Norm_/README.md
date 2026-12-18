@@ -1,6 +1,13 @@
 # 1/39 L2Norm
 
+## Formula and calculation
+
 Divide each element by the Euclidean norm of its row, `sqrt(sum(row²))`.
+
+```text
+r = sqrt(sum_j x[b,j]^2)
+output[b,j] = x[b,j] / r
+```
 
 ## Inputs and output
 

@@ -1,6 +1,20 @@
 # 1/29 Softplus
 
-Compute `log(1 + exp(x))` elementwise. Use `x` directly when it exceeds 20.
+## Formula and calculation
+
+Apply the function independently at every index `i`. Preserve the input shape.
+
+```text
+v = x[i]
+output[i] = v if v > 20, otherwise log(1 + exp(v))
+```
+
+**Worked example**
+
+```text
+x      = [-2, 0, 3]
+output ≈ [0.1269, 0.6931, 3.0486]
+```
 
 ## Inputs and output
 

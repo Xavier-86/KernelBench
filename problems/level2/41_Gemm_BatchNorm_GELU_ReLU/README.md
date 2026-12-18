@@ -1,8 +1,24 @@
 # 2/41 Gemm BatchNorm GELU ReLU
 
+## Formula and calculation
+
 Compute `x @ gemm.weightᵀ + gemm.bias` for each row. Apply batch normalization, GELU and ReLU in order.
 
-Use the supplied running mean and variance for each channel or feature, then apply the normalization weight and bias. Ignore the batch counter. Use `(v - mean) / sqrt(variance + 1e-5)` with population variance before any affine transform. Use `GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))`.
+```text
+z = x @ gemm.weight^T + gemm.bias
+output = ReLU(GELU(BN(z)))
+```
+
+**Operator formulas**
+
+```text
+BN(v) = (v - batch_norm.running_mean) / sqrt(batch_norm.running_var + 1e-5) * batch_norm.weight + batch_norm.bias
+ReLU(v) = max(0, v)
+GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- Use the stored batch statistics per channel or feature. Ignore the batch counter.
 
 ## Inputs and output
 

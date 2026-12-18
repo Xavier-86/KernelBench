@@ -1,8 +1,25 @@
 # 2/95 Matmul Add Swish Tanh GELU Hardtanh
 
+## Formula and calculation
+
 Compute `x @ matmul.weightᵀ + matmul.bias` for each row. Add `add_value` per feature, then apply Swish, tanh and GELU in order. Clamp to `[-1, 1]`.
 
-Use `GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))`. Use `Swish(v) = v * sigmoid(v)`.
+```text
+z = x @ matmul.weight^T + matmul.bias
+a = Swish(z + add_value)
+output = clamp(GELU(tanh(a)), -1, 1)
+```
+
+**Operator formulas**
+
+```text
+GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))
+Swish(v) = v * sigmoid(v)
+sigmoid(v) = 1 / (1 + exp(-v))
+clamp(v, lo, hi) = min(hi, max(lo, v))
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
 
 ## Inputs and output
 

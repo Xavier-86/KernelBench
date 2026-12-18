@@ -1,6 +1,17 @@
 # 2/18 Matmul Sum Max AvgPool LogSumExp LogSumExp
 
-Compute `x @ linear.weightᵀ + linear.bias` for each row. Sum each row, keeping one feature. The subsequent maximum, average and two log-sum-exp operations each act on that single feature and leave the sum unchanged.
+## Formula and calculation
+
+1. Compute `x @ linear.weightᵀ + linear.bias` for each row.
+2. Sum each row, keeping one feature. The subsequent maximum, average and two log-sum-exp operations each act on that single feature and leave the sum unchanged.
+
+```text
+z = x @ linear.weight^T + linear.bias
+output = sum_features(z)
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

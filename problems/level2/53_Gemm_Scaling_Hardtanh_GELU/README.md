@@ -1,8 +1,22 @@
 # 2/53 Gemm Scaling Hardtanh GELU
 
+## Formula and calculation
+
 Compute `x @ gemm.weightᵀ + gemm.bias` for each row. Multiply by 0.5, clamp to `[-2, 2]` and apply GELU.
 
-Use `GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))`.
+```text
+z = x @ gemm.weight^T + gemm.bias
+output = GELU(clamp(0.5 * z, -2, 2))
+```
+
+**Operator formulas**
+
+```text
+GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))
+clamp(v, lo, hi) = min(hi, max(lo, v))
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
 
 ## Inputs and output
 

@@ -15,12 +15,26 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[6]` | `bias_hh` | float32 | `[1, 32]` |
 | `output` | `output` | float32 | `[1, 2, 8]` |
 
-## Forward pass
+## Formula and calculation
 
-Process the sequence in time order using the supplied initial state. At each step compute `a = x @ weight_ihᵀ + bias_ih` and `b = h @ weight_hhᵀ + bias_hh` for the current direction.
+For each batch entry `b` and direction `d`, initialize `h = initial_hidden[d,b]`. Initialize `c = initial_cell[d,b]` as well. Process direction 0 from the first time step to the last. Use `sigmoid(v) = 1 / (1 + exp(-v))` elementwise.
 
-1. Split `a + b` into input, forget, candidate and output blocks. Apply sigmoid to the gates and tanh to the candidate. Update `c = forget * c + input * candidate`, then `h = output_gate * tanh(c)`.
-2. Write the final hidden state for each direction.
+At each time step `t`, update all eight hidden components together.
+
+```text
+a = sequence[t,b] @ weight_ih[d]^T + bias_ih[d]
+u = h @ weight_hh[d]^T + bias_hh[d]
+(i, f, g, o) = split_into_four_equal_blocks(a + u)
+c = sigmoid(f) * c + sigmoid(i) * tanh(g)
+h = sigmoid(o) * tanh(c)
+H[t,b,d] = h
+```
+
+Write the required result using the original time indices.
+
+```text
+output[d,b] = final h
+```
 
 ## CUDA implementation
 

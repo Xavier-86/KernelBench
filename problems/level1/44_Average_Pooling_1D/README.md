@@ -1,6 +1,13 @@
 # 1/44 Average Pooling 1D
 
-Apply average pooling per sample and channel with kernel 8, stride 1, padding 4 and dilation 1. Count padded zeros in the average.
+## Formula and calculation
+
+Apply average pooling per sample and channel with kernel 8, stride 1, padding 4 and dilation 1. Count padded zeros in the average. For each output position `p`, visit every kernel offset `t`. Compute the input coordinates componentwise.
+
+```text
+q(t) = p * 1 - 4 + t * 1
+output[b,c,p] = sum_t x[b,c,q(t)] / 8
+```
 
 ## Inputs and output
 

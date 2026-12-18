@@ -1,8 +1,21 @@
 # 2/86 Matmul Divide GELU
 
+## Formula and calculation
+
 Compute `x @ linear.weightᵀ + linear.bias` for each row. Divide by 10 and apply GELU.
 
-Use `GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))`.
+```text
+z = x @ linear.weight^T + linear.bias
+output = GELU(z / 10)
+```
+
+**Operator formulas**
+
+```text
+GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
 
 ## Inputs and output
 

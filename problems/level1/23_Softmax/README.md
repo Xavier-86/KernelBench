@@ -1,6 +1,24 @@
 # 1/23 Softmax
 
-For each row, subtract its maximum, exponentiate each entry and divide by the sum of those exponentials. Each output row sums to one.
+## Formula and calculation
+
+Normalize each row independently. Subtract the row maximum before exponentiation to avoid overflow.
+
+```text
+m = max_j x[i,j]
+z[j] = x[i,j] - m
+S = sum_j exp(z[j])
+output[i,j] = exp(z[j]) / S
+```
+
+**Worked example**
+
+```text
+row = [1, 2, 3]
+z = [-2, -1, 0]
+S = exp(-2) + exp(-1) + 1 ≈ 1.5032
+output ≈ [0.0900, 0.2447, 0.6652]
+```
 
 ## Inputs and output
 

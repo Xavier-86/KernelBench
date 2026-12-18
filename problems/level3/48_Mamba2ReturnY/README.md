@@ -12,10 +12,21 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[3]` | `output_map` | float32 | `[2, 16, 2, 4]` |
 | `output` | `output` | float32 | `[2, 16, 2, 4]` |
 
-## Forward pass
+## Formula and calculation
 
-1. For each sample and head, initialize a 4×4 state matrix to zero. At each time step update `S = exp(decay) * S + outer(signal, input_map)`.
-2. Write `S @ output_map` at each time step using the updated state.
+For each sample and head, start with a zero 4×4 matrix `S`. For time steps `t = 0, ..., 15`, decay the previous state and add an outer product.
+
+```text
+S[i,j] = exp(decay[t]) * S[i,j] + signal[t,i] * input_map[t,j]
+```
+
+After each update, project the state onto the current output map.
+
+```text
+output[b,t,h,i] = sum_j S[i,j] * output_map[b,t,h,j]
+```
+
+The update omits the fixed sample and head indices `b` and `h` for readability.
 
 ## CUDA implementation
 

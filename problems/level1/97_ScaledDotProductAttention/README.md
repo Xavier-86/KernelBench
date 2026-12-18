@@ -1,6 +1,15 @@
 # 1/97 ScaledDotProductAttention
 
-For each sample and head, compute `softmax(Q @ Kᵀ / sqrt(32)) @ V`. Normalize each query across all 64 keys without masking.
+## Formula and calculation
+
+Work independently for each sample and head. For each query `i`, compute scores against all 64 keys, normalize them and form a weighted sum of the values.
+
+```text
+score[i,j] = sum_k Q[i,k] * K[j,k] / sqrt(32)
+m = max_j score[i,j]
+w[j] = exp(score[i,j] - m)
+output[i,d] = sum_j (w[j] * V[j,d]) / sum_j w[j]
+```
 
 ## Inputs and output
 

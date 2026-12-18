@@ -1,8 +1,27 @@
 # 2/15 ConvTranspose3d BatchNorm Subtract
 
-Apply NCDHW transposed convolution using `conv_transpose.weight` with kernel 3×3×3, stride 2×2×2, padding 1×1×1 and dilation 1×1×1. Use 1 group. Set output padding to 0×0×0. Add `conv_transpose.bias` per output channel. Apply batch normalization. Subtract the spatial mean of each normalized channel separately for each sample.
+## Formula and calculation
 
-Use the supplied running mean and variance for each channel or feature, then apply the normalization weight and bias. Ignore the batch counter. Use `(v - mean) / sqrt(variance + 1e-5)` with population variance before any affine transform.
+1. Apply NCDHW transposed convolution using `conv_transpose.weight` with kernel 3×3×3, stride 2×2×2, padding 1×1×1 and dilation 1×1×1. Use 1 group. Set output padding to 0×0×0. Add `conv_transpose.bias` per output channel.
+2. Apply batch normalization.
+3. Subtract the spatial mean of each normalized channel separately for each sample.
+
+```text
+q = (p + [1,1,1] - t) / [2,2,2]
+z[b,o,p] = conv_transpose.bias[o] + sum_(c,t) x[b,c,q] * conv_transpose.weight[c,o,t]
+a = BN(z)
+output = a - mean_spatial(a)
+```
+
+**Operator formulas**
+
+```text
+BN(v) = (v - batch_norm.running_mean) / sqrt(batch_norm.running_var + 1e-5) * batch_norm.weight + batch_norm.bias
+```
+
+- For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip noninteger or out-of-range input coordinates `q`.
+- Use the stored batch statistics per channel or feature. Ignore the batch counter.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

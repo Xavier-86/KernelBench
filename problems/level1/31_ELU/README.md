@@ -1,6 +1,20 @@
 # 1/31 ELU
 
-Keep positive elements and replace each other element with `exp(x) - 1`.
+## Formula and calculation
+
+Apply the function independently at every index `i`. Preserve the input shape.
+
+```text
+v = x[i]
+output[i] = v if v > 0, otherwise exp(v) - 1
+```
+
+**Worked example**
+
+```text
+x      = [-2, 0, 3]
+output ≈ [-0.8647, 0.0000, 3.0000]
+```
 
 ## Inputs and output
 

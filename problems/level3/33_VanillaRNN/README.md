@@ -16,14 +16,24 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[7]` | `readout_bias` | float32 | `[4]` |
 | `output` | `output` | float32 | `[1, 2, 4]` |
 
-## Forward pass
+## Formula and calculation
 
-For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters.
+For each batch entry `b` and direction `d`, initialize `h = initial_hidden[d,b]`. Process direction 0 from the first time step to the last.
 
-Process the sequence in time order using the supplied initial state.
+At each time step `t`, update all eight hidden components together.
 
-1. Apply the input and hidden affine transforms and take tanh.
-2. Apply the readout weight and bias.
+```text
+a = sequence[t,b] @ weight_ih[d]^T + bias_ih[d]
+u = h @ weight_hh[d]^T + bias_hh[d]
+h = tanh(a + u)
+H[t,b,d] = h
+```
+
+Write the required result using the original time indices.
+
+```text
+output[t,b] = H[t,b,0] @ readout_weight^T + readout_bias
+```
 
 ## CUDA implementation
 

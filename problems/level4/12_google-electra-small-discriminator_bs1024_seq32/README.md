@@ -25,23 +25,39 @@ Map token IDs to 64 vocabulary logits per position using two attention heads of 
 | `inputs[16]` | `logits_bias` | float32 | `[64]` |
 | `output` | `output` | float32 | `[8, 8, 64]` |
 
+## Formula and calculation
+
+For each linear layer, use the weight and bias with the corresponding name. Apply the transform to each row independently.
+
+For each head and query position `p`, use the keys allowed by the attention step. Concatenate the two head outputs along the feature axis before the projection.
+
+```text
+linear(x)[j] = bias[j] + sum_k x[k] * weight[j,k]
+GELU(x) = 0.5 * x * (1 + erf(x / sqrt(2)))
+LayerNorm(x) = (x - mean(x)) / sqrt(mean((x - mean(x))^2) + 1e-5)
+score[p,j] = sum_k Q[p,k] * K[j,k] / sqrt(8)
+m = max_j score[p,j]
+a[p,j] = exp(score[p,j] - m) / sum_l exp(score[p,l] - m)
+head[p,d] = sum_j a[p,j] * V[j,d]
+```
+
 ## Forward pass
 
-For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters. For each attention head, apply softmax to the allowed key scores in `Q @ Kᵀ / sqrt(8)`, multiply by `V` and concatenate the heads before projection.
+Use `sN` for the result of step `N`. Each step takes the preceding result unless another source is specified. Write `output = s13`.
 
-1. Sum the token and position embeddings.
-2. Apply layer normalization over the last axis with epsilon 1e-5.
-3. Project queries, keys and values into two heads of width 8.
-4. Compute full attention using scaled query-key products.
-5. Compute `layer_projection`.
-6. Add the residual connection.
-7. Apply layer normalization over the last axis with epsilon 1e-5.
-8. Compute `layer_up`.
+1. Set `s1[b,p] = token_embedding[token_ids[b,p]] + position_embedding[p]`.
+2. Apply layer normalization over the last axis.
+3. Compute `Q = layer_query(s2)`, `K = layer_key(s2)` and `V = layer_value(s2)`. Split each into two heads of width 8.
+4. Compute attention using every key in the sequence.
+5. Compute `layer_projection(s4)` with the linear formula.
+6. Add `s1 + s5` elementwise.
+7. Apply layer normalization over the last axis.
+8. Compute `layer_up(s7)` with the linear formula.
 9. Apply GELU.
-10. Compute `layer_down`.
-11. Add the residual connection.
-12. Apply layer normalization over the last axis with epsilon 1e-5.
-13. Project each position to the vocabulary with the logits weight and bias.
+10. Compute `layer_down(s9)` with the linear formula.
+11. Add `s6 + s10` elementwise.
+12. Apply layer normalization over the last axis.
+13. Compute `logits(s12)` at each position. Write the raw vocabulary scores.
 
 ## CUDA implementation
 

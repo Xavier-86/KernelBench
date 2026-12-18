@@ -1,6 +1,12 @@
 # 1/91 cumsum reverse
 
+## Formula and calculation
+
 For each row and column `j`, sum entries from `j` through the last column, inclusive.
+
+```text
+output[b,j] = sum_(j <= k < 128) x[b,k]
+```
 
 ## Inputs and output
 

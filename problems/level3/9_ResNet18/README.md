@@ -29,35 +29,53 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[20]` | `classifier_bias` | float32 | `[10]` |
 | `output` | `output` | float32 | `[2, 10]` |
 
+## Formula and calculation
+
+Use NCHW order. For a convolution with `G` groups, stride `s` and padding `P`, let `C` and `O` be the input and output channel counts. Sum over local channels `j` from 0 to `C/G - 1` and all kernel offsets `t`. Treat out-of-bounds inputs as zero.
+
+For pooling, use the same spatial coordinates within each channel. Max pooling ignores out-of-bounds positions. Average pooling divides the sum by the full kernel area.
+
+For each linear layer, use the weight and bias with the corresponding name. Apply the transform to each row independently.
+
+```text
+g = floor(o / (O/G))
+c = g * (C/G) + j
+conv(x)[b,o,p] = bias[o] + sum_(j,t) weight[o,j,t] * x[b,c,s*p + t - P]
+max_pool(x)[b,c,p] = max_t x[b,c,s*p + t - P]
+avg_pool(x)[b,c,p] = mean_t x[b,c,s*p + t - P]
+linear(x)[j] = bias[j] + sum_k x[k] * weight[j,k]
+ReLU(x) = max(0, x)
+```
+
 ## Forward pass
 
-For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters.
+Use `sN` for the result of step `N`. Each step takes the preceding result unless another source is specified. Write `output = s25`.
 
 1. Apply `conv0` to `image` with a 3×3 kernel, stride 1, padding 1 and 1 group.
 2. Apply ReLU.
 3. Apply `conv2` to step 2 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 4. Apply ReLU.
 5. Apply `conv4` to step 4 with a 3×3 kernel, stride 1, padding 1 and 1 group.
-6. Add the outputs of steps 2 and 5.
+6. Add `s2 + s5` elementwise.
 7. Apply ReLU.
 8. Apply `conv7` to step 7 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 9. Apply ReLU.
 10. Apply `conv9` to step 9 with a 3×3 kernel, stride 1, padding 1 and 1 group.
-11. Add the outputs of steps 7 and 10.
+11. Add `s7 + s10` elementwise.
 12. Apply ReLU.
 13. Apply 2×2 max pooling to step 12 with stride 2 and padding 0.
 14. Apply `conv13` to step 13 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 15. Apply ReLU.
 16. Apply `conv15` to step 15 with a 3×3 kernel, stride 1, padding 1 and 1 group.
-17. Add the outputs of steps 13 and 16.
+17. Add `s13 + s16` elementwise.
 18. Apply ReLU.
 19. Apply `conv18` to step 18 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 20. Apply ReLU.
 21. Apply `conv20` to step 20 with a 3×3 kernel, stride 1, padding 1 and 1 group.
-22. Add the outputs of steps 18 and 21.
+22. Add `s18 + s21` elementwise.
 23. Apply ReLU.
 24. Apply 8×8 average pooling to step 23 with stride 8 and padding 0.
-25. Apply the final linear classifier.
+25. Apply `classifier(flatten_per_sample(s24))` in row-major order.
 
 ## CUDA implementation
 

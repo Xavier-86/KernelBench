@@ -1,6 +1,15 @@
 # 2/40 Matmul Scaling ResidualAdd
 
+## Formula and calculation
+
 Compute `x @ matmul.weightᵀ + matmul.bias` for each row. For each linear result `z`, write `0.5 * z + z`.
+
+```text
+z = x @ matmul.weight^T + matmul.bias
+output = 0.5 * z + z
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
 
 ## Inputs and output
 

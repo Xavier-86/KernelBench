@@ -1,6 +1,23 @@
 # 2/55 Matmul MaxPool Sum Scale
 
+## Formula and calculation
+
 Compute `x @ matmul.weightᵀ + matmul.bias` for each row. Apply max pooling across each row with kernel 2, stride 2, padding 0 and dilation 1. Sum each pooled row and multiply by 0.5.
+
+```text
+z = x @ matmul.weight^T + matmul.bias
+output = 0.5 * sum_features(pool(z))
+```
+
+**Operator formulas**
+
+```text
+pool(v)[p] = max_t v[p * 2 - 0 + t * 1]
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- For pooling, `p` is the output position and `t` ranges over the specified kernel offsets.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

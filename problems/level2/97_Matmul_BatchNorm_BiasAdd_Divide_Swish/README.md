@@ -1,8 +1,24 @@
 # 2/97 Matmul BatchNorm BiasAdd Divide Swish
 
+## Formula and calculation
+
 Compute `x @ matmul.weightᵀ + matmul.bias` for each row. Apply batch normalization, add `bias[0]`, divide by 1 and apply Swish.
 
-Use the supplied running mean and variance for each channel or feature, then apply the normalization weight and bias. Ignore the batch counter. Use `(v - mean) / sqrt(variance + 1e-5)` with population variance before any affine transform. Use `Swish(v) = v * sigmoid(v)`.
+```text
+z = x @ matmul.weight^T + matmul.bias
+output = Swish((BN(z) + bias[0]) / 1)
+```
+
+**Operator formulas**
+
+```text
+BN(v) = (v - bn.running_mean) / sqrt(bn.running_var + 1e-5) * bn.weight + bn.bias
+Swish(v) = v * sigmoid(v)
+sigmoid(v) = 1 / (1 + exp(-v))
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- Use the stored batch statistics per channel or feature. Ignore the batch counter.
 
 ## Inputs and output
 

@@ -1,6 +1,13 @@
 # 1/43 Max Pooling 3D
 
-Apply max pooling per sample and channel with kernel 3×3×3, stride 2×2×2, padding 1×1×1 and dilation 3×3×3. Ignore out-of-bounds positions.
+## Formula and calculation
+
+Apply max pooling per sample and channel with kernel 3×3×3, stride 2×2×2, padding 1×1×1 and dilation 3×3×3. Ignore out-of-bounds positions. For each output position `p`, visit every kernel offset `t`. Compute the input coordinates componentwise.
+
+```text
+q(t) = p * [2, 2, 2] - [1, 1, 1] + t * [3, 3, 3]
+output[b,c,p] = max_t x[b,c,q(t)]
+```
 
 ## Inputs and output
 

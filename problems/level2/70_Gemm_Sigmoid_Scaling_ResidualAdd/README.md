@@ -1,6 +1,21 @@
 # 2/70 Gemm Sigmoid Scaling ResidualAdd
 
+## Formula and calculation
+
 Compute `x @ gemm.weightᵀ + gemm.bias` for each row. For each linear result `z`, write `2 * sigmoid(z) + z`.
+
+```text
+z = x @ gemm.weight^T + gemm.bias
+output = 2 * sigmoid(z) + z
+```
+
+**Operator formulas**
+
+```text
+sigmoid(v) = 1 / (1 + exp(-v))
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
 
 ## Inputs and output
 

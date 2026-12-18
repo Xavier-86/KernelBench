@@ -1,6 +1,12 @@
 # 1/49 Max reduction over a dimension
 
-For each batch index `b` and column `j`, write the maximum of `x[b,:,j]` to `output[b,j]`.
+## Formula and calculation
+
+Reduce axis 1 independently for each batch and column.
+
+```text
+output[b,j] = max_k x[b,k,j]
+```
 
 ## Inputs and output
 

@@ -19,16 +19,35 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[10]` | `vision_projection_bias` | float32 | `[16]` |
 | `output` | `output` | float32 | `[2, 16, 16]` |
 
+## Formula and calculation
+
+Use NCHW order. For a convolution with `G` groups, stride `s` and padding `P`, let `C` and `O` be the input and output channel counts. Sum over local channels `j` from 0 to `C/G - 1` and all kernel offsets `t`. Treat out-of-bounds inputs as zero.
+
+For each linear layer, use the weight and bias with the corresponding name. Apply the transform to each row independently.
+
+For each head and query position `p`, use the keys allowed by the attention step. Concatenate the two head outputs along the feature axis before the projection.
+
+```text
+g = floor(o / (O/G))
+c = g * (C/G) + j
+conv(x)[b,o,p] = bias[o] + sum_(j,t) weight[o,j,t] * x[b,c,s*p + t - P]
+linear(x)[j] = bias[j] + sum_k x[k] * weight[j,k]
+score[p,j] = sum_k Q[p,k] * K[j,k] / sqrt(8)
+m = max_j score[p,j]
+a[p,j] = exp(score[p,j] - m) / sum_l exp(score[p,l] - m)
+head[p,d] = sum_j a[p,j] * V[j,d]
+```
+
 ## Forward pass
 
-For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters. For each attention head, apply softmax to the allowed key scores in `Q @ Kᵀ / sqrt(8)`, multiply by `V` and concatenate the heads before projection.
+Use `sN` for the result of step `N`. Each step takes the preceding result unless another source is specified. Write `output = s6`.
 
 1. Apply `conv0` to `image` with a 4×4 kernel, stride 4, padding 0 and 1 group.
-2. Flatten the spatial dimensions and transpose to token-major order.
-3. Project queries, keys and values into two heads of width 8.
-4. Compute full attention using scaled query-key products.
-5. Compute `vision_projection`.
-6. Add the residual connection.
+2. Flatten the patch grid in row-major order and set `tokens[b,4*h+w,c] = patches[b,c,h,w]`.
+3. Compute `Q = vision_query(s2)`, `K = vision_key(s2)` and `V = vision_value(s2)`. Split each into two heads of width 8.
+4. Compute attention using every key in the sequence.
+5. Compute `vision_projection(s4)` with the linear formula.
+6. Add `s2 + s5` elementwise.
 
 ## CUDA implementation
 

@@ -1,8 +1,26 @@
 # 2/98 Matmul AvgPool GELU Scale Max
 
-Compute `x @ matmul.weightᵀ + matmul.bias` for each row. Apply average pooling across each row with kernel 16, stride 16, padding 0 and dilation 1. Apply GELU, multiply by 2 and take the maximum of each row.
+## Formula and calculation
 
-Use `GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))`.
+1. Compute `x @ matmul.weightᵀ + matmul.bias` for each row.
+2. Apply average pooling across each row with kernel 16, stride 16, padding 0 and dilation 1.
+3. Apply GELU, multiply by 2 and take the maximum of each row.
+
+```text
+z = x @ matmul.weight^T + matmul.bias
+output = max_features(2 * GELU(pool(z)))
+```
+
+**Operator formulas**
+
+```text
+pool(v)[p] = mean_t v[p * 16 - 0 + t * 1]
+GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- For pooling, `p` is the output position and `t` ranges over the specified kernel offsets.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

@@ -1,8 +1,22 @@
 # 2/87 Conv2d Subtract Subtract Mish
 
+## Formula and calculation
+
 Apply NCHW cross-correlation using `conv.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group. Add `conv.bias` per output channel. Subtract 0.5, then subtract 0.2 and apply Mish.
 
-Use `Mish(v) = v * tanh(log(1 + exp(v)))`.
+```text
+q = p + t
+z[b,o,p] = conv.bias[o] + sum_(c,t) x[b,c,q] * conv.weight[o,c,t]
+output = Mish((z - 0.5) - 0.2)
+```
+
+**Operator formulas**
+
+```text
+Mish(v) = v * tanh(log(1 + exp(v)))
+```
+
+- For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip out-of-range input coordinates `q`.
 
 ## Inputs and output
 

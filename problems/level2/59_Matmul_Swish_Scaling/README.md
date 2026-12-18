@@ -1,8 +1,22 @@
 # 2/59 Matmul Swish Scaling
 
+## Formula and calculation
+
 Compute `x @ matmul.weightᵀ + matmul.bias` for each row. Apply Swish and multiply by 2.
 
-Use `Swish(v) = v * sigmoid(v)`.
+```text
+z = x @ matmul.weight^T + matmul.bias
+output = 2 * Swish(z)
+```
+
+**Operator formulas**
+
+```text
+Swish(v) = v * sigmoid(v)
+sigmoid(v) = 1 / (1 + exp(-v))
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
 
 ## Inputs and output
 

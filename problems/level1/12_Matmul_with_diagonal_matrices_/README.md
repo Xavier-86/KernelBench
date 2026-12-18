@@ -1,6 +1,12 @@
 # 1/12 Matmul with diagonal matrices
 
-Treat `A` as the diagonal of a matrix and scale each row of `B`. Write `output[i,j] = A[i] * B[i,j]`.
+## Formula and calculation
+
+Scale row `i` of `B` by diagonal entry `A[i]`.
+
+```text
+output[i,j] = A[i] * B[i,j]
+```
 
 ## Inputs and output
 

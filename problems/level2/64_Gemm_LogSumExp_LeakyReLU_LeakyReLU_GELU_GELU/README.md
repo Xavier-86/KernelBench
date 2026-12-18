@@ -1,8 +1,26 @@
 # 2/64 Gemm LogSumExp LeakyReLU LeakyReLU GELU GELU
 
+## Formula and calculation
+
 Compute `x @ linear.weightᵀ + linear.bias` for each row. Compute the log-sum-exp of each row. Apply leaky ReLU twice with negative slope 0.01, then apply GELU twice.
 
-Use `GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))`.
+```text
+z = x @ linear.weight^T + linear.bias
+a = LSE_features(z)
+b = LeakyReLU(LeakyReLU(a, 0.01), 0.01)
+output = GELU(GELU(b))
+```
+
+**Operator formulas**
+
+```text
+LeakyReLU(v, a) = v if v >= 0, otherwise a * v
+GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))
+LSE(v) = m + log(sum_j exp(v[j] - m)), where m = max_j v[j]
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

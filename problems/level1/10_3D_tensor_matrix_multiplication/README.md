@@ -1,6 +1,12 @@
 # 1/10 3D tensor matrix multiplication
 
-Contract the last axis of `A` with the first axis of `B`. Write `output[...,j] = sum_k A[...,k] * B[k,j]`.
+## Formula and calculation
+
+For each output entry, multiply matching elements along the shared dimension `k` and sum the products. Keep the leading indices fixed.
+
+```text
+output[b,i,j] = sum_k A[b,i,k] * B[k,j]
+```
 
 ## Inputs and output
 

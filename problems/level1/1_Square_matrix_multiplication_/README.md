@@ -1,6 +1,12 @@
 # 1/1 Square matrix multiplication
 
-Compute the matrix product `output[i,j] = sum_k A[i,k] * B[k,j]`.
+## Formula and calculation
+
+For each output entry, multiply matching elements along the shared dimension `k` and sum the products.
+
+```text
+output[i,j] = sum_k A[i,k] * B[k,j]
+```
 
 ## Inputs and output
 

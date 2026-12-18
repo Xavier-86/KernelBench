@@ -1,6 +1,20 @@
 # 1/21 Sigmoid
 
-Apply the sigmoid function `1 / (1 + exp(-x))` elementwise.
+## Formula and calculation
+
+Apply the function independently at every index `i`. Preserve the input shape.
+
+```text
+v = x[i]
+output[i] = 1 / (1 + exp(-v))
+```
+
+**Worked example**
+
+```text
+x      = [-2, 0, 3]
+output ≈ [0.1192, 0.5000, 0.9526]
+```
 
 ## Inputs and output
 

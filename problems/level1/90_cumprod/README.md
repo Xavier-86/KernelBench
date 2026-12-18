@@ -1,6 +1,12 @@
 # 1/90 cumprod
 
+## Formula and calculation
+
 For each row and column `j`, multiply entries from column 0 through `j`, inclusive.
+
+```text
+output[b,j] = product_(0 <= k <= j) x[b,k]
+```
 
 ## Inputs and output
 

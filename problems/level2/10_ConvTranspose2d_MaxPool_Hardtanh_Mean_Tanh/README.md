@@ -1,6 +1,28 @@
 # 2/10 ConvTranspose2d MaxPool Hardtanh Mean Tanh
 
-Apply NCHW transposed convolution using `conv_transpose.weight` with kernel 3×3, stride 1×1, padding 1×1 and dilation 1×1. Use 1 group. Set output padding to 0×0. Add `conv_transpose.bias` per output channel. Apply max pooling per sample and channel with kernel 2×2, stride 2×2, padding 0×0 and dilation 1×1. Clamp to `[-1, 1]`, average over height and width for each channel and apply tanh.
+## Formula and calculation
+
+1. Apply NCHW transposed convolution using `conv_transpose.weight` with kernel 3×3, stride 1×1, padding 1×1 and dilation 1×1. Use 1 group. Set output padding to 0×0. Add `conv_transpose.bias` per output channel.
+2. Apply max pooling per sample and channel with kernel 2×2, stride 2×2, padding 0×0 and dilation 1×1.
+3. Clamp to `[-1, 1]`, average over height and width for each channel and apply tanh.
+
+```text
+q = p + [1,1] - t
+z[b,o,p] = conv_transpose.bias[o] + sum_(c,t) x[b,c,q] * conv_transpose.weight[c,o,t]
+a = clamp(pool(z), -1, 1)
+output = tanh(mean_spatial(a))
+```
+
+**Operator formulas**
+
+```text
+pool(v)[p] = max_t v[p * [2,2] + t]
+clamp(v, lo, hi) = min(hi, max(lo, v))
+```
+
+- For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip noninteger or out-of-range input coordinates `q`.
+- For pooling, `p` is the output position and `t` ranges over the specified kernel offsets.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

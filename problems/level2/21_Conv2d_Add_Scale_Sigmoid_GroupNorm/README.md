@@ -1,8 +1,28 @@
 # 2/21 Conv2d Add Scale Sigmoid GroupNorm
 
-Apply NCHW cross-correlation using `conv.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group. Add `conv.bias` per output channel. Add `bias` and multiply by `scale` per channel. Apply sigmoid followed by group normalization with 8 groups.
+## Formula and calculation
 
-Normalize each contiguous group of channels or features within a sample, including any spatial axes. Apply the supplied normalization weight and bias per channel or feature. Use `(v - mean) / sqrt(variance + 1e-5)` with population variance before any affine transform.
+1. Apply NCHW cross-correlation using `conv.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group. Add `conv.bias` per output channel.
+2. Add `bias` and multiply by `scale` per channel.
+3. Apply sigmoid followed by group normalization with 8 groups.
+
+```text
+q = p + t
+z[b,o,p] = conv.bias[o] + sum_(c,t) x[b,c,q] * conv.weight[o,c,t]
+a = sigmoid((z + bias) * scale)
+output = GN(a, 8)
+```
+
+**Operator formulas**
+
+```text
+normalize(v) = (v - mean(v)) / sqrt(mean((v - mean(v))^2) + 1e-5)
+GN(v, G) = normalize(v) * group_norm.weight + group_norm.bias
+sigmoid(v) = 1 / (1 + exp(-v))
+```
+
+- For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip out-of-range input coordinates `q`.
+- For `GN`, split the channels or features into `G` equal contiguous groups per sample. Normalize each group including all spatial positions, then apply the affine parameters per channel or feature.
 
 ## Inputs and output
 

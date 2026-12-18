@@ -1,6 +1,26 @@
 # 2/42 ConvTranspose2d GlobalAvgPool BiasAdd LogSumExp Sum Multiply
 
-Apply NCHW transposed convolution using `conv_transpose.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group. Set output padding to 0×0. Add `conv_transpose.bias` per output channel. Average over height and width, then add `bias` per channel. Compute log-sum-exp across channels, sum over the resulting singleton axis and multiply by 10.
+## Formula and calculation
+
+1. Apply NCHW transposed convolution using `conv_transpose.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group. Set output padding to 0×0. Add `conv_transpose.bias` per output channel.
+2. Average over height and width, then add `bias` per channel.
+3. Compute log-sum-exp across channels, sum over the resulting singleton axis and multiply by 10.
+
+```text
+q = p - t
+z[b,o,p] = conv_transpose.bias[o] + sum_(c,t) x[b,c,q] * conv_transpose.weight[c,o,t]
+a = mean_spatial(z) + bias
+output = 10 * LSE_channels(a)
+```
+
+**Operator formulas**
+
+```text
+LSE(v) = m + log(sum_j exp(v[j] - m)), where m = max_j v[j]
+```
+
+- For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip noninteger or out-of-range input coordinates `q`.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

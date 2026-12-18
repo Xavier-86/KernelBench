@@ -1,6 +1,20 @@
 # 1/22 Tanh
 
-Compute `tanh(x)` elementwise.
+## Formula and calculation
+
+Apply the function independently at every index `i`. Preserve the input shape.
+
+```text
+v = x[i]
+output[i] = tanh(v)
+```
+
+**Worked example**
+
+```text
+x      = [-2, 0, 3]
+output ≈ [-0.9640, 0.0000, 0.9951]
+```
 
 ## Inputs and output
 

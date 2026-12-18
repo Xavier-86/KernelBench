@@ -15,15 +15,24 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[6]` | `classifier_bias` | float32 | `[8]` |
 | `output` | `output` | float32 | `[4, 8]` |
 
+## Formula and calculation
+
+For each linear layer, use the weight and bias with the corresponding name. Apply the transform to each row independently.
+
+```text
+linear(x)[j] = bias[j] + sum_k x[k] * weight[j,k]
+ReLU(x) = max(0, x)
+```
+
 ## Forward pass
 
-For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters.
+Use `sN` for the result of step `N`. Each step takes the preceding result unless another source is specified. Write `output = s5`.
 
-1. Compute `layer0`.
+1. Compute `layer0(features)` with the linear formula.
 2. Apply ReLU.
-3. Compute `layer1`.
+3. Compute `layer1(s2)` with the linear formula.
 4. Apply ReLU.
-5. Apply the final linear classifier.
+5. Compute `classifier(s4)` for each sample.
 
 ## CUDA implementation
 

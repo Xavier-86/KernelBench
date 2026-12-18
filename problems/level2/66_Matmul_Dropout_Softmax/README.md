@@ -1,6 +1,22 @@
 # 2/66 Matmul Dropout Softmax
 
+## Formula and calculation
+
 Compute `x @ matmul.weightᵀ + matmul.bias` for each row. Disable dropout for inference and apply softmax across each row.
+
+```text
+z = x @ matmul.weight^T + matmul.bias
+output = softmax_features(z)
+```
+
+**Operator formulas**
+
+```text
+softmax(v)[i] = exp(v[i] - m) / sum_j exp(v[j] - m), where m = max_j v[j]
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

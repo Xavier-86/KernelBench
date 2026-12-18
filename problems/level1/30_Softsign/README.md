@@ -1,6 +1,20 @@
 # 1/30 Softsign
 
-Compute `x / (1 + abs(x))` elementwise.
+## Formula and calculation
+
+Apply the function independently at every index `i`. Preserve the input shape.
+
+```text
+v = x[i]
+output[i] = v / (1 + abs(v))
+```
+
+**Worked example**
+
+```text
+x      = [-2, 0, 3]
+output ≈ [-0.6667, 0.0000, 0.7500]
+```
 
 ## Inputs and output
 

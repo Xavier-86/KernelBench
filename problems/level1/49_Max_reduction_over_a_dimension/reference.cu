@@ -1,15 +1,31 @@
-#include "primitives.cuh"
+#include "problem.cuh"
 
-// Problem 1/49: 49_Max_reduction_over_a_dimension
+__device__ double reduce_max(const float* x, int count, int stride) {
+    int best = 0;
+    for (int j = 1; j < count; ++j) {
+        if (x[j * stride] > x[best * stride]) best = j;
+    }
+    return x[best * stride];
+}
+
+__global__ void output_kernel(const float* x, float* out) {
+    int64_t instance = blockIdx.x;
+    int i = threadIdx.x;
+    if (i >= 66) return;
+    x += instance * 2112;
+    out += instance * 66;
+
+    out[i] = reduce_max(x + i / 33 * 1056 + i % 33, 32, 33);
+}
+
 void solve(const Tensor* inputs, Tensor output, cudaStream_t stream) {
-    const Batch batch{output.instances};
+    const int instances = output.instances;
+    if (instances == 0) return;
     if (output.count != 66 ||
         inputs[0].count != 2112) return;
-    auto x = batch_view<const float>(inputs[0]);  // [2, 32, 33]
+    const float* x = inputs[0].fp32();  // [2, 32, 33]
 
     // max
-    auto out = batch_view<float>(output);
-    batch.parallel_for(66, stream, [=] __device__ (int i) {
-        out[i] = reduce(x + i / 33 * 1056 + i % 33, 32, 33, Reduce::Max);
-    });
+    float* out = output.fp32();
+    output_kernel<<<instances, 128, 0, stream>>>(x, out);
 }

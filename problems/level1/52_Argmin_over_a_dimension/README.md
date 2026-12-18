@@ -1,6 +1,12 @@
 # 1/52 Argmin over a dimension
 
-For each batch index `b` and column `j`, write the first zero-based index of the minimum of `x[b,:,j]` to `output[b,j]`.
+## Formula and calculation
+
+Reduce axis 1 independently for each batch and column. For ties, return the first zero-based index.
+
+```text
+output[b,j] = argmin_k x[b,k,j]
+```
 
 ## Inputs and output
 

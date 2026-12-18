@@ -1,6 +1,15 @@
 # 1/50 Standard 2D convolution
 
+## Formula and calculation
+
 Apply NCHW cross-correlation using `conv1.weight` with kernel 11×11, stride 4×4, padding 2×2 and dilation 1×1. Use 1 group. Add `conv1.bias` per output channel.
+
+For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip out-of-range input coordinates `q`.
+
+```text
+q = p * [4,4] - [2,2] + t
+output[b,o,p] = conv1.bias[o] + sum_(c,t) x[b,c,q] * conv1.weight[o,c,t]
+```
 
 ## Inputs and output
 

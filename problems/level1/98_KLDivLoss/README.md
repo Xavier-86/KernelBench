@@ -1,6 +1,13 @@
 # 1/98 KLDivLoss
 
-Sum `targets * (log(targets) - log(predictions))` over all entries and divide by the batch size of 2. Both inputs contain probabilities.
+## Formula and calculation
+
+Use natural logarithms of both probability tensors. Sum the contributions across all classes and divide by the number of rows.
+
+```text
+loss = targets * (log(targets) - log(predictions))
+output = sum_(b,j) loss[b,j] / 2
+```
 
 ## Inputs and output
 

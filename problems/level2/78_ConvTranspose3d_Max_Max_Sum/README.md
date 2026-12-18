@@ -1,6 +1,28 @@
 # 2/78 ConvTranspose3d Max Max Sum
 
-Apply NCDHW transposed convolution using `conv_transpose.weight` with kernel 5×5×5, stride 2×2×2, padding 2×2×2 and dilation 1×1×1. Use 1 group. Set output padding to 0×0×0. Add `conv_transpose.bias` per output channel. Apply max pooling per sample and channel with kernel 2×2×2, stride 2×2×2, padding 0×0×0 and dilation 1×1×1. Apply max pooling per sample and channel with kernel 3×3×3, stride 3×3×3, padding 0×0×0 and dilation 1×1×1. Sum over channels at each remaining spatial position.
+## Formula and calculation
+
+1. Apply NCDHW transposed convolution using `conv_transpose.weight` with kernel 5×5×5, stride 2×2×2, padding 2×2×2 and dilation 1×1×1. Use 1 group. Set output padding to 0×0×0. Add `conv_transpose.bias` per output channel.
+2. Apply max pooling per sample and channel with kernel 2×2×2, stride 2×2×2, padding 0×0×0 and dilation 1×1×1.
+3. Apply max pooling per sample and channel with kernel 3×3×3, stride 3×3×3, padding 0×0×0 and dilation 1×1×1.
+4. Sum over channels at each remaining spatial position.
+
+```text
+q = (p + [2,2,2] - t) / [2,2,2]
+z[b,o,p] = conv_transpose.bias[o] + sum_(c,t) x[b,c,q] * conv_transpose.weight[c,o,t]
+output = sum_channels(pool2(pool1(z)))
+```
+
+**Operator formulas**
+
+```text
+pool1(v)[p] = max_t v[p * [2,2,2] + t]
+pool2(v)[p] = max_t v[p * [3,3,3] + t]
+```
+
+- For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip noninteger or out-of-range input coordinates `q`.
+- For pooling, `p` is the output position and `t` ranges over the specified kernel offsets.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

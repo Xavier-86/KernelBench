@@ -1,8 +1,28 @@
 # 2/79 Conv3d Multiply InstanceNorm Clamp Multiply Max
 
-Apply NCDHW cross-correlation using `conv.weight` with kernel 3×3×3, stride 1×1×1, padding 0×0×0 and dilation 1×1×1. Use 1 group. Add `conv.bias` per output channel. Multiply by `multiplier` per channel. Apply instance normalization over all spatial axes without an affine transform. Clamp to `[-1, 1]`, multiply by the same per-channel values and take the maximum across channels.
+## Formula and calculation
 
-Use `(v - mean) / sqrt(variance + 1e-5)` with population variance before any affine transform.
+1. Apply NCDHW cross-correlation using `conv.weight` with kernel 3×3×3, stride 1×1×1, padding 0×0×0 and dilation 1×1×1. Use 1 group. Add `conv.bias` per output channel.
+2. Multiply by `multiplier` per channel.
+3. Apply instance normalization over all spatial axes without an affine transform.
+4. Clamp to `[-1, 1]`, multiply by the same per-channel values and take the maximum across channels.
+
+```text
+q = p + t
+z[b,o,p] = conv.bias[o] + sum_(c,t) x[b,c,q] * conv.weight[o,c,t]
+a = normalize_spatial(z * multiplier)
+output = max_channels(clamp(a, -1, 1) * multiplier)
+```
+
+**Operator formulas**
+
+```text
+normalize(v) = (v - mean(v)) / sqrt(mean((v - mean(v))^2) + 1e-5)
+clamp(v, lo, hi) = min(hi, max(lo, v))
+```
+
+- For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip out-of-range input coordinates `q`.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

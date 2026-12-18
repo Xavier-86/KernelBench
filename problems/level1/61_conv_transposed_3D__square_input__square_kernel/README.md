@@ -1,6 +1,15 @@
 # 1/61 Transposed 3D convolution
 
+## Formula and calculation
+
 Apply NCDHW transposed convolution using `conv_transpose3d.weight` with kernel 3×3×3, stride 1×1×1, padding 0×0×0 and dilation 1×1×1. Use 1 group. Set output padding to 0×0×0.
+
+For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip noninteger or out-of-range input coordinates `q`.
+
+```text
+q = p - t
+output[b,o,p] = sum_(c,t) x[b,c,q] * conv_transpose3d.weight[c,o,t]
+```
 
 ## Inputs and output
 

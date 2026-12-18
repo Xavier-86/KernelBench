@@ -1,8 +1,23 @@
 # 2/93 ConvTranspose2d Add Min GELU Multiply
 
-Apply NCHW transposed convolution using `conv_transpose.weight` with kernel 4×4, stride 2×2, padding 0×0 and dilation 1×1. Use 1 group. Set output padding to 0×0. Add `conv_transpose.bias` per output channel. Add 0.5, take the elementwise minimum with zero, apply GELU and multiply by 2.
+## Formula and calculation
 
-Use `GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))`.
+1. Apply NCHW transposed convolution using `conv_transpose.weight` with kernel 4×4, stride 2×2, padding 0×0 and dilation 1×1. Use 1 group. Set output padding to 0×0. Add `conv_transpose.bias` per output channel.
+2. Add 0.5, take the elementwise minimum with zero, apply GELU and multiply by 2.
+
+```text
+q = (p - t) / [2,2]
+z[b,o,p] = conv_transpose.bias[o] + sum_(c,t) x[b,c,q] * conv_transpose.weight[c,o,t]
+output = 2 * GELU(min(z + 0.5, 0))
+```
+
+**Operator formulas**
+
+```text
+GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))
+```
+
+- For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip noninteger or out-of-range input coordinates `q`.
 
 ## Inputs and output
 

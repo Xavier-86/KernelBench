@@ -1,8 +1,24 @@
 # 2/67 Conv2d GELU GlobalAvgPool
 
-Apply NCHW cross-correlation using `conv.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group. Add `conv.bias` per output channel. Apply GELU and average over height and width per sample and channel.
+## Formula and calculation
 
-Use `GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))`.
+1. Apply NCHW cross-correlation using `conv.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group. Add `conv.bias` per output channel.
+2. Apply GELU and average over height and width per sample and channel.
+
+```text
+q = p + t
+z[b,o,p] = conv.bias[o] + sum_(c,t) x[b,c,q] * conv.weight[o,c,t]
+output = mean_spatial(GELU(z))
+```
+
+**Operator formulas**
+
+```text
+GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))
+```
+
+- For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip out-of-range input coordinates `q`.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

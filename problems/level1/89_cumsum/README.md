@@ -1,6 +1,12 @@
 # 1/89 cumsum
 
+## Formula and calculation
+
 For each row and column `j`, sum entries from column 0 through `j`, inclusive.
+
+```text
+output[b,j] = sum_(0 <= k <= j) x[b,k]
+```
 
 ## Inputs and output
 

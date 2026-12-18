@@ -1,6 +1,20 @@
 # 1/88 MinGPTNewGelu
 
-Apply the tanh approximation to GELU elementwise. Write `0.5 * x * (1 + tanh(sqrt(2/pi) * (x + 0.044715 * x³)))`.
+## Formula and calculation
+
+Apply the function independently at every index `i`. Preserve the input shape.
+
+```text
+v = x[i]
+output[i] = 0.5 * v * (1 + tanh(sqrt(2/pi) * (v + 0.044715 * v^3)))
+```
+
+**Worked example**
+
+```text
+x      = [-2, 0, 3]
+output ≈ [-0.0454, 0.0000, 2.9964]
+```
 
 ## Inputs and output
 

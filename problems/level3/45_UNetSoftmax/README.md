@@ -19,7 +19,24 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[10]` | `conv11_bias` | float32 | `[4]` |
 | `output` | `output` | float32 | `[2, 4, 16, 16]` |
 
+## Formula and calculation
+
+Use NCHW order. For a convolution with `G` groups, stride `s` and padding `P`, let `C` and `O` be the input and output channel counts. Sum over local channels `j` from 0 to `C/G - 1` and all kernel offsets `t`. Treat out-of-bounds inputs as zero.
+
+For pooling, use the same spatial coordinates within each channel. Max pooling ignores out-of-bounds positions. Average pooling divides the sum by the full kernel area.
+
+```text
+g = floor(o / (O/G))
+c = g * (C/G) + j
+conv(x)[b,o,p] = bias[o] + sum_(j,t) weight[o,j,t] * x[b,c,s*p + t - P]
+max_pool(x)[b,c,p] = max_t x[b,c,s*p + t - P]
+ReLU(x) = max(0, x)
+softmax(x)[c] = exp(x[c] - max(x)) / sum_j exp(x[j] - max(x))
+```
+
 ## Forward pass
+
+Use `sN` for the result of step `N`. Each step takes the preceding result unless another source is specified. Write `output = s13`.
 
 1. Apply `conv0` to `image` with a 3×3 kernel, stride 1, padding 1 and 1 group.
 2. Apply ReLU.
@@ -28,7 +45,7 @@ Compute the forward pass below for each instance and write the result of the las
 5. Apply 2×2 max pooling to step 4 with stride 2 and padding 0.
 6. Apply `conv5` to step 5 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 7. Apply ReLU.
-8. Upsample by two with nearest-neighbor interpolation.
+8. Double the height and width using `y[b,c,h,w] = x[b,c,floor(h/2),floor(w/2)]`.
 9. Concatenate the outputs of steps 4 and 8 along the channel axis in that order.
 10. Apply `conv9` to step 9 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 11. Apply ReLU.

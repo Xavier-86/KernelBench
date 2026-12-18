@@ -1,6 +1,17 @@
 # 1/35 GroupNorm
 
-Split each sample into eight groups of two consecutive channels. Compute the mean and population variance over each group including both spatial axes. Write `(x - mean) / sqrt(variance + 1e-5) * gn.weight[c] + gn.bias[c]` for channel `c`.
+## Formula and calculation
+
+Split each sample into eight groups of two consecutive channels. Compute the mean and population variance over each group including both spatial axes.
+
+```text
+g = floor(c / 2)
+R = x[b,2*g:2*g+2,:,:]
+m = mean(R)
+var = mean((R - m)^2)
+z = (x[b,c,h,w] - m) / sqrt(var + 1e-5)
+output[b,c,h,w] = z * gn.weight[c] + gn.bias[c]
+```
 
 ## Inputs and output
 

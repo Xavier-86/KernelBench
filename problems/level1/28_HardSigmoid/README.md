@@ -1,6 +1,20 @@
 # 1/28 HardSigmoid
 
-Compute `(x + 3) / 6` elementwise and clamp the result to `[0, 1]`.
+## Formula and calculation
+
+Apply the function independently at every index `i`. Preserve the input shape.
+
+```text
+v = x[i]
+output[i] = min(1, max(0, (v + 3) / 6))
+```
+
+**Worked example**
+
+```text
+x      = [-2, 0, 3]
+output ≈ [0.1667, 0.5000, 1.0000]
+```
 
 ## Inputs and output
 

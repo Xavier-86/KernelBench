@@ -1,8 +1,24 @@
 # 2/30 Gemm GroupNorm Hardtanh
 
+## Formula and calculation
+
 Compute `x @ gemm.weightᵀ + gemm.bias` for each row. Apply group normalization with 16 groups and clamp to `[-2, 2]`.
 
-Normalize each contiguous group of channels or features within a sample, including any spatial axes. Apply the supplied normalization weight and bias per channel or feature. Use `(v - mean) / sqrt(variance + 1e-5)` with population variance before any affine transform.
+```text
+z = x @ gemm.weight^T + gemm.bias
+output = clamp(GN(z, 16), -2, 2)
+```
+
+**Operator formulas**
+
+```text
+normalize(v) = (v - mean(v)) / sqrt(mean((v - mean(v))^2) + 1e-5)
+GN(v, G) = normalize(v) * group_norm.weight + group_norm.bias
+clamp(v, lo, hi) = min(hi, max(lo, v))
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- For `GN`, split the channels or features into `G` equal contiguous groups per sample. Normalize each group including all spatial positions, then apply the affine parameters per channel or feature.
 
 ## Inputs and output
 

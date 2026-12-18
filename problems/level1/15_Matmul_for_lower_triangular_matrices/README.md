@@ -1,6 +1,12 @@
 # 1/15 Matmul for lower triangular matrices
 
-Compute `A @ B`. Keep the diagonal and lower triangle and set every entry above the diagonal to zero.
+## Formula and calculation
+
+For each output entry, multiply matching elements along the shared dimension `k` and sum the products.
+
+```text
+output[i,j] = sum_k A[i,k] * B[k,j] if i >= j, else 0
+```
 
 ## Inputs and output
 

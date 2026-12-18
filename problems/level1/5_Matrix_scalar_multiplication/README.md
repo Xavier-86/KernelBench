@@ -1,6 +1,12 @@
 # 1/5 Matrix scalar multiplication
 
-Multiply every element of `A` by the scalar `s`.
+## Formula and calculation
+
+Multiply each entry by the same scalar.
+
+```text
+output[i,j] = A[i,j] * s
+```
 
 ## Inputs and output
 

@@ -1,6 +1,14 @@
 # 1/96 HuberLoss
 
-Let `d = abs(predictions - targets)`. Average `0.5 * d²` for `d < 1` and `d - 0.5` otherwise over all elements.
+## Formula and calculation
+
+Compute the absolute error, apply the quadratic or linear branch elementwise, then average.
+
+```text
+d = abs(predictions - targets)
+loss = 0.5 * d^2 if d < 1, otherwise d - 0.5
+output = sum_(b,j) loss[b,j] / 256
+```
 
 ## Inputs and output
 

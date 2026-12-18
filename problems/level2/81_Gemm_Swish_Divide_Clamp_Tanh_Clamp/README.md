@@ -1,8 +1,24 @@
 # 2/81 Gemm Swish Divide Clamp Tanh Clamp
 
+## Formula and calculation
+
 Compute `x @ gemm.weightᵀ + gemm.bias` for each row. Apply Swish, divide by 2 and clamp to `[-1, 1]`. Apply tanh and clamp again to `[-1, 1]`.
 
-Use `Swish(v) = v * sigmoid(v)`.
+```text
+z = x @ gemm.weight^T + gemm.bias
+a = clamp(Swish(z) / 2, -1, 1)
+output = clamp(tanh(a), -1, 1)
+```
+
+**Operator formulas**
+
+```text
+Swish(v) = v * sigmoid(v)
+sigmoid(v) = 1 / (1 + exp(-v))
+clamp(v, lo, hi) = min(hi, max(lo, v))
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
 
 ## Inputs and output
 

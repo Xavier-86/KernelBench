@@ -1,8 +1,28 @@
-#include "primitives.cuh"
+#include "problem.cuh"
 
-// Problem 1/33: 33_BatchNorm
+__global__ void output_kernel(
+    const float* x,
+    const float* bn_weight,
+    const float* bn_bias,
+    const float* bn_running_mean,
+    const float* bn_running_var,
+    float* out) {
+    int64_t instance = blockIdx.x / 132;
+    int i = (blockIdx.x % 132) * blockDim.x + threadIdx.x;
+    x += instance * 33792;
+    bn_weight += instance * 16;
+    bn_bias += instance * 16;
+    bn_running_mean += instance * 16;
+    bn_running_var += instance * 16;
+    out += instance * 33792;
+
+    int c = i / 1056 % 16;
+    out[i] = (x[i] - bn_running_mean[c]) * rsqrtf(bn_running_var[c] + 1e-05f) * bn_weight[c] + bn_bias[c];
+}
+
 void solve(const Tensor* inputs, Tensor output, cudaStream_t stream) {
-    const Batch batch{output.instances};
+    const int instances = output.instances;
+    if (instances == 0) return;
     if (output.count != 33792 ||
         inputs[0].count != 33792 ||
         inputs[1].count != 16 ||
@@ -10,16 +30,14 @@ void solve(const Tensor* inputs, Tensor output, cudaStream_t stream) {
         inputs[3].count != 16 ||
         inputs[4].count != 16 ||
         inputs[5].count != 1) return;
-    auto x = batch_view<const float>(inputs[0]);  // [2, 16, 32, 33]
-    auto bn_weight = batch_view<const float>(inputs[1]);  // [16]
-    auto bn_bias = batch_view<const float>(inputs[2]);  // [16]
-    auto bn_running_mean = batch_view<const float>(inputs[3]);  // [16]
-    auto bn_running_var = batch_view<const float>(inputs[4]);  // [16]
+    const float* x = inputs[0].fp32();  // [2, 16, 32, 33]
+    const float* bn_weight = inputs[1].fp32();  // [16]
+    const float* bn_bias = inputs[2].fp32();  // [16]
+    const float* bn_running_mean = inputs[3].fp32();  // [16]
+    const float* bn_running_var = inputs[4].fp32();  // [16]
 
-    // cudnn_batch_norm
-    auto out = batch_view<float>(output);
-    batch.parallel_for(33792, stream, [=] __device__ (int i) {
-        int c = i / 1056 % 16;
-        out[i] = (x[i] - bn_running_mean[c]) * rsqrtf(bn_running_var[c] + 1e-05f) * bn_weight[c] + bn_bias[c];
-    });
+    // Batch normalization with supplied statistics
+    float* out = output.fp32();
+    output_kernel<<<132 * instances, 256, 0, stream>>>(
+        x, bn_weight, bn_bias, bn_running_mean, bn_running_var, out);
 }

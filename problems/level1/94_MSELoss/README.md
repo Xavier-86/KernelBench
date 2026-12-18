@@ -1,6 +1,13 @@
 # 1/94 MSELoss
 
-Write the mean of `(predictions - targets)²` over all 256 elements.
+## Formula and calculation
+
+Square each prediction error and average over both rows and all columns.
+
+```text
+d = predictions - targets
+output = sum_(b,j) d[b,j]^2 / 256
+```
 
 ## Inputs and output
 

@@ -1,6 +1,15 @@
 # 1/79 Transposed 1D convolution
 
+## Formula and calculation
+
 Apply NCW transposed convolution using `conv1d_transpose.weight` with kernel 3, stride 2, padding 1 and dilation 2. Use 1 group. Set output padding to 0.
+
+For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip noninteger or out-of-range input coordinates `q`.
+
+```text
+q = (p + 1 - t * 2) / 2
+output[b,o,p] = sum_(c,t) x[b,c,q] * conv1d_transpose.weight[c,o,t]
+```
 
 ## Inputs and output
 

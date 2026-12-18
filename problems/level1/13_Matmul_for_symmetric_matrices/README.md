@@ -1,6 +1,12 @@
 # 1/13 Matmul for symmetric matrices
 
-Multiply `A` by `B` and write the full product, including both triangles.
+## Formula and calculation
+
+For each output entry, multiply matching elements along the shared dimension `k` and sum the products.
+
+```text
+output[i,j] = sum_k A[i,k] * B[k,j]
+```
 
 ## Inputs and output
 

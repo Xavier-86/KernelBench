@@ -1,6 +1,13 @@
 # 1/100 HingeLoss
 
-Write the mean of `max(0, 1 - predictions[i,j] * targets[j])` over all four entries. Broadcast the target vector across rows.
+## Formula and calculation
+
+Broadcast the target vector over rows, compute each hinge penalty and average all four entries.
+
+```text
+loss[i,j] = max(0, 1 - predictions[i,j] * targets[j])
+output = sum_(i,j) loss[i,j] / 4
+```
 
 ## Inputs and output
 

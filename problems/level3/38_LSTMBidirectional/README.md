@@ -17,15 +17,27 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[8]` | `readout_bias` | float32 | `[4]` |
 | `output` | `output` | float32 | `[2, 4]` |
 
-## Forward pass
+## Formula and calculation
 
-For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters.
+For each batch entry `b` and direction `d`, initialize `h = initial_hidden[d,b]`. Initialize `c = initial_cell[d,b]` as well. Process direction 0 from the first time step to the last. Process direction 1 from the last time step to the first. Use `sigmoid(v) = 1 / (1 + exp(-v))` elementwise.
 
-Process the sequence in time order using the supplied initial state. Run the second direction in reverse time order. Concatenate forward and reverse features at matching positions for sequence outputs. At each step compute `a = x @ weight_ihᵀ + bias_ih` and `b = h @ weight_hhᵀ + bias_hh` for the current direction.
+At each time step `t`, update all eight hidden components together.
 
-1. Split `a + b` into input, forget, candidate and output blocks. Apply sigmoid to the gates and tanh to the candidate. Update `c = forget * c + input * candidate`, then `h = output_gate * tanh(c)`.
-2. Select the last sequence position.
-3. Apply the readout weight and bias.
+```text
+a = sequence[t,b] @ weight_ih[d]^T + bias_ih[d]
+u = h @ weight_hh[d]^T + bias_hh[d]
+(i, f, g, o) = split_into_four_equal_blocks(a + u)
+c = sigmoid(f) * c + sigmoid(i) * tanh(g)
+h = sigmoid(o) * tanh(c)
+H[t,b,d] = h
+```
+
+Write the required result using the original time indices.
+
+```text
+v = concat(H[7,b,0], H[7,b,1])
+output[b] = v @ readout_weight^T + readout_bias
+```
 
 ## CUDA implementation
 

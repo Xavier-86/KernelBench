@@ -1,6 +1,13 @@
 # 1/37 FrobeniusNorm
 
+## Formula and calculation
+
 Compute the Frobenius norm `sqrt(sum(x²))` over all axes of one instance. Divide every element by that norm.
+
+```text
+r = sqrt(sum_i x[i]^2)
+output[i] = x[i] / r
+```
 
 ## Inputs and output
 

@@ -1,6 +1,21 @@
 # 2/63 Gemm ReLU Divide
 
+## Formula and calculation
+
 Compute `x @ linear.weightᵀ + linear.bias` for each row. Apply ReLU and divide by 2.
+
+```text
+z = x @ linear.weight^T + linear.bias
+output = ReLU(z) / 2
+```
+
+**Operator formulas**
+
+```text
+ReLU(v) = max(0, v)
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
 
 ## Inputs and output
 

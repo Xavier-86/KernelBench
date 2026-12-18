@@ -1,17 +1,35 @@
 #include "problem.cuh"
-#include <cub/block/block_reduce.cuh>
+
+// Reduce eight warps. Only thread 0 uses the final result.
+__device__ float block_reduce(float v) {
+    __shared__ float partial[8];
+    int lane = threadIdx.x % 32;
+    int warp = threadIdx.x / 32;
+    for (int offset = 16; offset > 0; offset /= 2) {
+        float other = __shfl_down_sync(0xffffffff, v, offset);
+        v = v + other;
+    }
+    if (lane == 0) partial[warp] = v;
+    __syncthreads();
+    if (warp == 0) {
+        v = lane < 8 ? partial[lane] : 0.f;
+        for (int offset = 4; offset > 0; offset /= 2) {
+            float other = __shfl_down_sync(0xffffffff, v, offset);
+            v = v + other;
+        }
+    }
+    return v;
+}
 
 __global__ void layernorm(const float* x, const float* weight, const float* bias,
                           float* y, int cols) {
-    using Reduce = cub::BlockReduce<float, 256>;
-    __shared__ Reduce::TempStorage scratch;
     __shared__ float mean, scale;
     int lane = threadIdx.x;
     x += int64_t(blockIdx.x) * cols;
     y += int64_t(blockIdx.x) * cols;
     float sum = 0;
     for (int i = lane; i < cols; i += 256) sum += x[i];
-    sum = Reduce(scratch).Sum(sum);
+    sum = block_reduce(sum);
     if (lane == 0) mean = sum / cols;
     __syncthreads();
 
@@ -20,7 +38,7 @@ __global__ void layernorm(const float* x, const float* weight, const float* bias
         float delta = x[i] - mean;
         variance += delta * delta;
     }
-    variance = Reduce(scratch).Sum(variance);
+    variance = block_reduce(variance);
     if (lane == 0) scale = rsqrtf(variance / cols + 1e-5f);
     __syncthreads();
     for (int i = lane; i < cols; i += 256)

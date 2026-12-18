@@ -1,260 +1,602 @@
-#include "primitives.cuh"
+#include "problem.cuh"
+
+__device__ double reduce_mean(const float* x, int count, int stride) {
+    double sum = 0;
+    for (int j = 0; j < count; ++j) sum += x[j * stride];
+    return sum / count;
+}
+
+__device__ float normalize(const float* x, int count, int position, float eps) {
+    double mean = reduce_mean(x, count, 1);
+    double variance = 0;
+    for (int j = 0; j < count; ++j) {
+        double diff = x[j] - mean;
+        variance += diff * diff;
+    }
+    return (x[position] - mean) / sqrt(variance / count + eps);
+}
+
+__device__ float gelu(float x) { return x * 0.5f * (1.f + erff(x * 0.70710678f)); }
+
+__global__ void embedded_0_kernel(
+    const int64_t* token_ids,
+    const float* token_embedding,
+    const float* position_embedding,
+    float* embedded_0) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    token_ids += instance * 48;
+    token_embedding += instance * 1024;
+    position_embedding += instance * 384;
+    embedded_0 += instance * 768;
+
+    embedded_0[i] = token_embedding[token_ids[i / 16] * 16 + i % 16] + position_embedding[i % 384];
+}
+
+__global__ void normalized_1_kernel(const float* embedded_0, float* normalized_1) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    embedded_0 += instance * 768;
+    normalized_1 += instance * 768;
+
+    normalized_1[i] = normalize(embedded_0 + (i / 16) * 16, 16, i % 16, 1e-5f);
+}
+
+__global__ void global_layer_query_2_kernel(
+    const float* global_layer_query_weight,
+    const float* global_layer_query_bias,
+    const float* normalized_1,
+    float* global_layer_query_2) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    global_layer_query_weight += instance * 256;
+    global_layer_query_bias += instance * 16;
+    normalized_1 += instance * 768;
+    global_layer_query_2 += instance * 768;
+
+    int row = i / 16, col = i % 16;
+    float sum = global_layer_query_bias[col];
+    for (int k = 0; k < 16; ++k)
+        sum += normalized_1[row * 16 + k] * global_layer_query_weight[col * 16 + k];
+    global_layer_query_2[i] = sum;
+}
+
+__global__ void global_layer_key_3_kernel(
+    const float* global_layer_key_weight,
+    const float* global_layer_key_bias,
+    const float* normalized_1,
+    float* global_layer_key_3) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    global_layer_key_weight += instance * 256;
+    global_layer_key_bias += instance * 16;
+    normalized_1 += instance * 768;
+    global_layer_key_3 += instance * 768;
+
+    int row = i / 16, col = i % 16;
+    float sum = global_layer_key_bias[col];
+    for (int k = 0; k < 16; ++k)
+        sum += normalized_1[row * 16 + k] * global_layer_key_weight[col * 16 + k];
+    global_layer_key_3[i] = sum;
+}
+
+__global__ void global_layer_value_4_kernel(
+    const float* global_layer_value_weight,
+    const float* global_layer_value_bias,
+    const float* normalized_1,
+    float* global_layer_value_4) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    global_layer_value_weight += instance * 256;
+    global_layer_value_bias += instance * 16;
+    normalized_1 += instance * 768;
+    global_layer_value_4 += instance * 768;
+
+    int row = i / 16, col = i % 16;
+    float sum = global_layer_value_bias[col];
+    for (int k = 0; k < 16; ++k)
+        sum += normalized_1[row * 16 + k] * global_layer_value_weight[col * 16 + k];
+    global_layer_value_4[i] = sum;
+}
+
+__global__ void causal_attention_5_kernel(
+    const float* global_layer_query_2,
+    const float* global_layer_key_3,
+    const float* global_layer_value_4,
+    float* causal_attention_5) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    global_layer_query_2 += instance * 768;
+    global_layer_key_3 += instance * 768;
+    global_layer_value_4 += instance * 768;
+    causal_attention_5 += instance * 768;
+
+    int feature = i % 8;
+    int query = i - feature;
+    int position = i / 16 % 24;
+    float sum = 0;
+    float peak = -__int_as_float(0x7f800000), total = 0;
+    for (int j = 0; j < 24; ++j) {
+        int key = query + (j - position) * 16;
+        if (!(j <= position)) continue;
+        float score = 0;
+        for (int k = 0; k < 8; ++k) score += global_layer_query_2[query + k] * global_layer_key_3[key + k];
+        score *= rsqrtf(8.f);
+        float next = fmaxf(peak, score);
+        float factor = expf(peak - next);
+        float weight = expf(score - next);
+        sum = sum * factor + weight * global_layer_value_4[key + feature];
+        total = total * factor + weight;
+        peak = next;
+    }
+    causal_attention_5[i] = sum / total;
+}
+
+__global__ void global_layer_projection_6_kernel(
+    const float* global_layer_projection_weight,
+    const float* global_layer_projection_bias,
+    const float* causal_attention_5,
+    float* global_layer_projection_6) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    global_layer_projection_weight += instance * 256;
+    global_layer_projection_bias += instance * 16;
+    causal_attention_5 += instance * 768;
+    global_layer_projection_6 += instance * 768;
+
+    int row = i / 16, col = i % 16;
+    float sum = global_layer_projection_bias[col];
+    for (int k = 0; k < 16; ++k)
+        sum += causal_attention_5[row * 16 + k] * global_layer_projection_weight[col * 16 + k];
+    global_layer_projection_6[i] = sum;
+}
+
+__global__ void residual_7_kernel(
+    const float* embedded_0,
+    const float* global_layer_projection_6,
+    float* residual_7) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    embedded_0 += instance * 768;
+    global_layer_projection_6 += instance * 768;
+    residual_7 += instance * 768;
+
+    residual_7[i] = embedded_0[i] + global_layer_projection_6[i];
+}
+
+__global__ void normalized_8_kernel(const float* residual_7, float* normalized_8) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    residual_7 += instance * 768;
+    normalized_8 += instance * 768;
+
+    normalized_8[i] = normalize(residual_7 + (i / 16) * 16, 16, i % 16, 1e-5f);
+}
+
+__global__ void global_layer_up_9_kernel(
+    const float* global_layer_up_weight,
+    const float* global_layer_up_bias,
+    const float* normalized_8,
+    float* global_layer_up_9) {
+    int64_t instance = blockIdx.x / 6;
+    int i = (blockIdx.x % 6) * blockDim.x + threadIdx.x;
+    global_layer_up_weight += instance * 512;
+    global_layer_up_bias += instance * 32;
+    normalized_8 += instance * 768;
+    global_layer_up_9 += instance * 1536;
+
+    int row = i / 32, col = i % 32;
+    float sum = global_layer_up_bias[col];
+    for (int k = 0; k < 16; ++k)
+        sum += normalized_8[row * 16 + k] * global_layer_up_weight[col * 16 + k];
+    global_layer_up_9[i] = sum;
+}
+
+__global__ void gelu_10_kernel(const float* global_layer_up_9, float* gelu_10) {
+    int64_t instance = blockIdx.x / 6;
+    int i = (blockIdx.x % 6) * blockDim.x + threadIdx.x;
+    global_layer_up_9 += instance * 1536;
+    gelu_10 += instance * 1536;
+
+    gelu_10[i] = gelu(global_layer_up_9[i]);
+}
+
+__global__ void global_layer_down_11_kernel(
+    const float* global_layer_down_weight,
+    const float* global_layer_down_bias,
+    const float* gelu_10,
+    float* global_layer_down_11) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    global_layer_down_weight += instance * 512;
+    global_layer_down_bias += instance * 16;
+    gelu_10 += instance * 1536;
+    global_layer_down_11 += instance * 768;
+
+    int row = i / 16, col = i % 16;
+    float sum = global_layer_down_bias[col];
+    for (int k = 0; k < 32; ++k)
+        sum += gelu_10[row * 32 + k] * global_layer_down_weight[col * 32 + k];
+    global_layer_down_11[i] = sum;
+}
+
+__global__ void residual_12_kernel(
+    const float* residual_7,
+    const float* global_layer_down_11,
+    float* residual_12) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    residual_7 += instance * 768;
+    global_layer_down_11 += instance * 768;
+    residual_12 += instance * 768;
+
+    residual_12[i] = residual_7[i] + global_layer_down_11[i];
+}
+
+__global__ void normalized_13_kernel(const float* residual_12, float* normalized_13) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    residual_12 += instance * 768;
+    normalized_13 += instance * 768;
+
+    normalized_13[i] = normalize(residual_12 + (i / 16) * 16, 16, i % 16, 1e-5f);
+}
+
+__global__ void layer_query_14_kernel(
+    const float* layer_query_weight,
+    const float* layer_query_bias,
+    const float* normalized_13,
+    float* layer_query_14) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    layer_query_weight += instance * 256;
+    layer_query_bias += instance * 16;
+    normalized_13 += instance * 768;
+    layer_query_14 += instance * 768;
+
+    int row = i / 16, col = i % 16;
+    float sum = layer_query_bias[col];
+    for (int k = 0; k < 16; ++k)
+        sum += normalized_13[row * 16 + k] * layer_query_weight[col * 16 + k];
+    layer_query_14[i] = sum;
+}
+
+__global__ void layer_key_15_kernel(
+    const float* layer_key_weight,
+    const float* layer_key_bias,
+    const float* normalized_13,
+    float* layer_key_15) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    layer_key_weight += instance * 256;
+    layer_key_bias += instance * 16;
+    normalized_13 += instance * 768;
+    layer_key_15 += instance * 768;
+
+    int row = i / 16, col = i % 16;
+    float sum = layer_key_bias[col];
+    for (int k = 0; k < 16; ++k)
+        sum += normalized_13[row * 16 + k] * layer_key_weight[col * 16 + k];
+    layer_key_15[i] = sum;
+}
+
+__global__ void layer_value_16_kernel(
+    const float* layer_value_weight,
+    const float* layer_value_bias,
+    const float* normalized_13,
+    float* layer_value_16) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    layer_value_weight += instance * 256;
+    layer_value_bias += instance * 16;
+    normalized_13 += instance * 768;
+    layer_value_16 += instance * 768;
+
+    int row = i / 16, col = i % 16;
+    float sum = layer_value_bias[col];
+    for (int k = 0; k < 16; ++k)
+        sum += normalized_13[row * 16 + k] * layer_value_weight[col * 16 + k];
+    layer_value_16[i] = sum;
+}
+
+__global__ void local_attention_17_kernel(
+    const float* layer_query_14,
+    const float* layer_key_15,
+    const float* layer_value_16,
+    float* local_attention_17) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    layer_query_14 += instance * 768;
+    layer_key_15 += instance * 768;
+    layer_value_16 += instance * 768;
+    local_attention_17 += instance * 768;
+
+    int feature = i % 8;
+    int query = i - feature;
+    int position = i / 16 % 24;
+    float sum = 0;
+    float peak = -__int_as_float(0x7f800000), total = 0;
+    for (int j = 0; j < 24; ++j) {
+        int key = query + (j - position) * 16;
+        if (!(j <= position && j > position - 8)) continue;
+        float score = 0;
+        for (int k = 0; k < 8; ++k) score += layer_query_14[query + k] * layer_key_15[key + k];
+        score *= rsqrtf(8.f);
+        float next = fmaxf(peak, score);
+        float factor = expf(peak - next);
+        float weight = expf(score - next);
+        sum = sum * factor + weight * layer_value_16[key + feature];
+        total = total * factor + weight;
+        peak = next;
+    }
+    local_attention_17[i] = sum / total;
+}
+
+__global__ void layer_projection_18_kernel(
+    const float* layer_projection_weight,
+    const float* layer_projection_bias,
+    const float* local_attention_17,
+    float* layer_projection_18) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    layer_projection_weight += instance * 256;
+    layer_projection_bias += instance * 16;
+    local_attention_17 += instance * 768;
+    layer_projection_18 += instance * 768;
+
+    int row = i / 16, col = i % 16;
+    float sum = layer_projection_bias[col];
+    for (int k = 0; k < 16; ++k)
+        sum += local_attention_17[row * 16 + k] * layer_projection_weight[col * 16 + k];
+    layer_projection_18[i] = sum;
+}
+
+__global__ void residual_19_kernel(
+    const float* residual_12,
+    const float* layer_projection_18,
+    float* residual_19) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    residual_12 += instance * 768;
+    layer_projection_18 += instance * 768;
+    residual_19 += instance * 768;
+
+    residual_19[i] = residual_12[i] + layer_projection_18[i];
+}
+
+__global__ void normalized_20_kernel(const float* residual_19, float* normalized_20) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    residual_19 += instance * 768;
+    normalized_20 += instance * 768;
+
+    normalized_20[i] = normalize(residual_19 + (i / 16) * 16, 16, i % 16, 1e-5f);
+}
+
+__global__ void layer_up_21_kernel(
+    const float* layer_up_weight,
+    const float* layer_up_bias,
+    const float* normalized_20,
+    float* layer_up_21) {
+    int64_t instance = blockIdx.x / 6;
+    int i = (blockIdx.x % 6) * blockDim.x + threadIdx.x;
+    layer_up_weight += instance * 512;
+    layer_up_bias += instance * 32;
+    normalized_20 += instance * 768;
+    layer_up_21 += instance * 1536;
+
+    int row = i / 32, col = i % 32;
+    float sum = layer_up_bias[col];
+    for (int k = 0; k < 16; ++k)
+        sum += normalized_20[row * 16 + k] * layer_up_weight[col * 16 + k];
+    layer_up_21[i] = sum;
+}
+
+__global__ void gelu_22_kernel(const float* layer_up_21, float* gelu_22) {
+    int64_t instance = blockIdx.x / 6;
+    int i = (blockIdx.x % 6) * blockDim.x + threadIdx.x;
+    layer_up_21 += instance * 1536;
+    gelu_22 += instance * 1536;
+
+    gelu_22[i] = gelu(layer_up_21[i]);
+}
+
+__global__ void layer_down_23_kernel(
+    const float* layer_down_weight,
+    const float* layer_down_bias,
+    const float* gelu_22,
+    float* layer_down_23) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    layer_down_weight += instance * 512;
+    layer_down_bias += instance * 16;
+    gelu_22 += instance * 1536;
+    layer_down_23 += instance * 768;
+
+    int row = i / 16, col = i % 16;
+    float sum = layer_down_bias[col];
+    for (int k = 0; k < 32; ++k)
+        sum += gelu_22[row * 32 + k] * layer_down_weight[col * 32 + k];
+    layer_down_23[i] = sum;
+}
+
+__global__ void residual_24_kernel(
+    const float* residual_19,
+    const float* layer_down_23,
+    float* residual_24) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    residual_19 += instance * 768;
+    layer_down_23 += instance * 768;
+    residual_24 += instance * 768;
+
+    residual_24[i] = residual_19[i] + layer_down_23[i];
+}
+
+__global__ void normalized_25_kernel(const float* residual_24, float* normalized_25) {
+    int64_t instance = blockIdx.x / 3;
+    int i = (blockIdx.x % 3) * blockDim.x + threadIdx.x;
+    residual_24 += instance * 768;
+    normalized_25 += instance * 768;
+
+    normalized_25[i] = normalize(residual_24 + (i / 16) * 16, 16, i % 16, 1e-5f);
+}
+
+__global__ void logits_26_kernel(
+    const float* logits_weight,
+    const float* logits_bias,
+    const float* normalized_25,
+    float* logits_26) {
+    int64_t instance = blockIdx.x / 12;
+    int i = (blockIdx.x % 12) * blockDim.x + threadIdx.x;
+    logits_weight += instance * 1024;
+    logits_bias += instance * 64;
+    normalized_25 += instance * 768;
+    logits_26 += instance * 3072;
+
+    int row = i / 64, col = i % 64;
+    float sum = logits_bias[col];
+    for (int k = 0; k < 16; ++k)
+        sum += normalized_25[row * 16 + k] * logits_weight[col * 16 + k];
+    logits_26[i] = sum;
+}
 
 void solve(const Tensor* inputs, Tensor output, cudaStream_t stream) {
-    const Batch batch{output.instances};
-    auto token_ids = batch_view<const int64_t>(inputs[0]);
-    auto token_embedding = batch_view<const float>(inputs[1]);
-    auto position_embedding = batch_view<const float>(inputs[2]);
-    auto global_layer_query_weight = batch_view<const float>(inputs[3]);
-    auto global_layer_query_bias = batch_view<const float>(inputs[4]);
-    auto global_layer_key_weight = batch_view<const float>(inputs[5]);
-    auto global_layer_key_bias = batch_view<const float>(inputs[6]);
-    auto global_layer_value_weight = batch_view<const float>(inputs[7]);
-    auto global_layer_value_bias = batch_view<const float>(inputs[8]);
-    auto global_layer_projection_weight = batch_view<const float>(inputs[9]);
-    auto global_layer_projection_bias = batch_view<const float>(inputs[10]);
-    auto global_layer_up_weight = batch_view<const float>(inputs[11]);
-    auto global_layer_up_bias = batch_view<const float>(inputs[12]);
-    auto global_layer_down_weight = batch_view<const float>(inputs[13]);
-    auto global_layer_down_bias = batch_view<const float>(inputs[14]);
-    auto layer_query_weight = batch_view<const float>(inputs[15]);
-    auto layer_query_bias = batch_view<const float>(inputs[16]);
-    auto layer_key_weight = batch_view<const float>(inputs[17]);
-    auto layer_key_bias = batch_view<const float>(inputs[18]);
-    auto layer_value_weight = batch_view<const float>(inputs[19]);
-    auto layer_value_bias = batch_view<const float>(inputs[20]);
-    auto layer_projection_weight = batch_view<const float>(inputs[21]);
-    auto layer_projection_bias = batch_view<const float>(inputs[22]);
-    auto layer_up_weight = batch_view<const float>(inputs[23]);
-    auto layer_up_bias = batch_view<const float>(inputs[24]);
-    auto layer_down_weight = batch_view<const float>(inputs[25]);
-    auto layer_down_bias = batch_view<const float>(inputs[26]);
-    auto logits_weight = batch_view<const float>(inputs[27]);
-    auto logits_bias = batch_view<const float>(inputs[28]);
+    const int instances = output.instances;
+    if (instances == 0) return;
+    const int64_t* token_ids = static_cast<const int64_t*>(inputs[0].data);
+    const float* token_embedding = inputs[1].fp32();
+    const float* position_embedding = inputs[2].fp32();
+    const float* global_layer_query_weight = inputs[3].fp32();
+    const float* global_layer_query_bias = inputs[4].fp32();
+    const float* global_layer_key_weight = inputs[5].fp32();
+    const float* global_layer_key_bias = inputs[6].fp32();
+    const float* global_layer_value_weight = inputs[7].fp32();
+    const float* global_layer_value_bias = inputs[8].fp32();
+    const float* global_layer_projection_weight = inputs[9].fp32();
+    const float* global_layer_projection_bias = inputs[10].fp32();
+    const float* global_layer_up_weight = inputs[11].fp32();
+    const float* global_layer_up_bias = inputs[12].fp32();
+    const float* global_layer_down_weight = inputs[13].fp32();
+    const float* global_layer_down_bias = inputs[14].fp32();
+    const float* layer_query_weight = inputs[15].fp32();
+    const float* layer_query_bias = inputs[16].fp32();
+    const float* layer_key_weight = inputs[17].fp32();
+    const float* layer_key_bias = inputs[18].fp32();
+    const float* layer_value_weight = inputs[19].fp32();
+    const float* layer_value_bias = inputs[20].fp32();
+    const float* layer_projection_weight = inputs[21].fp32();
+    const float* layer_projection_bias = inputs[22].fp32();
+    const float* layer_up_weight = inputs[23].fp32();
+    const float* layer_up_bias = inputs[24].fp32();
+    const float* layer_down_weight = inputs[25].fp32();
+    const float* layer_down_bias = inputs[26].fp32();
+    const float* logits_weight = inputs[27].fp32();
+    const float* logits_bias = inputs[28].fp32();
 
-    BatchScratch scratch(23040, batch, stream);
-    if (!scratch.data) return;
+    float* scratch = nullptr;
+    if (cudaMallocAsync(&scratch, sizeof(float) * 23040 * instances, stream) != cudaSuccess)
+        return;
 
-    auto embedded_0 = scratch.view(0);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        embedded_0[i] = token_embedding[token_ids[i / 16] * 16 + i % 16] + position_embedding[i % 384];
-    });
+    float* embedded_0 = scratch;
+    embedded_0_kernel<<<3 * instances, 256, 0, stream>>>(
+        token_ids, token_embedding, position_embedding, embedded_0);
 
-    auto normalized_1 = scratch.view(768);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        normalized_1[i] = normalize(embedded_0 + (i / 16) * 16, 16, i % 16, 1e-5f);
-    });
+    float* normalized_1 = scratch + 768LL * instances;
+    normalized_1_kernel<<<3 * instances, 256, 0, stream>>>(embedded_0, normalized_1);
 
-    auto global_layer_query_2 = scratch.view(1536);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        int row = i / 16, col = i % 16;
-        float sum = global_layer_query_bias[col];
-        for (int k = 0; k < 16; ++k)
-            sum += normalized_1[row * 16 + k] * global_layer_query_weight[col * 16 + k];
-        global_layer_query_2[i] = sum;
-    });
+    float* global_layer_query_2 = scratch + 1536LL * instances;
+    global_layer_query_2_kernel<<<3 * instances, 256, 0, stream>>>(
+        global_layer_query_weight, global_layer_query_bias, normalized_1, global_layer_query_2);
 
-    auto global_layer_key_3 = scratch.view(2304);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        int row = i / 16, col = i % 16;
-        float sum = global_layer_key_bias[col];
-        for (int k = 0; k < 16; ++k)
-            sum += normalized_1[row * 16 + k] * global_layer_key_weight[col * 16 + k];
-        global_layer_key_3[i] = sum;
-    });
+    float* global_layer_key_3 = scratch + 2304LL * instances;
+    global_layer_key_3_kernel<<<3 * instances, 256, 0, stream>>>(
+        global_layer_key_weight, global_layer_key_bias, normalized_1, global_layer_key_3);
 
-    auto global_layer_value_4 = scratch.view(3072);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        int row = i / 16, col = i % 16;
-        float sum = global_layer_value_bias[col];
-        for (int k = 0; k < 16; ++k)
-            sum += normalized_1[row * 16 + k] * global_layer_value_weight[col * 16 + k];
-        global_layer_value_4[i] = sum;
-    });
+    float* global_layer_value_4 = scratch + 3072LL * instances;
+    global_layer_value_4_kernel<<<3 * instances, 256, 0, stream>>>(
+        global_layer_value_weight, global_layer_value_bias, normalized_1, global_layer_value_4);
 
-    auto causal_attention_5 = scratch.view(3840);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        int feature = i % 8;
-        int query = i - feature;
-        int position = i / 16 % 24;
-        float sum = 0;
-        float peak = -CUDART_INF_F, total = 0;
-        for (int j = 0; j < 24; ++j) {
-            int key = query + (j - position) * 16;
-            if (!(j <= position)) continue;
-            float score = 0;
-            for (int k = 0; k < 8; ++k) score += global_layer_query_2[query + k] * global_layer_key_3[key + k];
-            score *= rsqrtf(8.f);
-            float next = fmaxf(peak, score);
-            float factor = expf(peak - next);
-            float weight = expf(score - next);
-            sum = sum * factor + weight * global_layer_value_4[key + feature];
-            total = total * factor + weight;
-            peak = next;
-        }
-        causal_attention_5[i] = sum / total;
-    });
+    float* causal_attention_5 = scratch + 3840LL * instances;
+    causal_attention_5_kernel<<<3 * instances, 256, 0, stream>>>(
+        global_layer_query_2, global_layer_key_3, global_layer_value_4, causal_attention_5);
 
-    auto global_layer_projection_6 = scratch.view(4608);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        int row = i / 16, col = i % 16;
-        float sum = global_layer_projection_bias[col];
-        for (int k = 0; k < 16; ++k)
-            sum += causal_attention_5[row * 16 + k] * global_layer_projection_weight[col * 16 + k];
-        global_layer_projection_6[i] = sum;
-    });
+    float* global_layer_projection_6 = scratch + 4608LL * instances;
+    global_layer_projection_6_kernel<<<3 * instances, 256, 0, stream>>>(
+        global_layer_projection_weight, global_layer_projection_bias, causal_attention_5, global_layer_projection_6);
 
-    auto residual_7 = scratch.view(5376);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        residual_7[i] = embedded_0[i] + global_layer_projection_6[i];
-    });
+    float* residual_7 = scratch + 5376LL * instances;
+    residual_7_kernel<<<3 * instances, 256, 0, stream>>>(
+        embedded_0, global_layer_projection_6, residual_7);
 
-    auto normalized_8 = scratch.view(6144);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        normalized_8[i] = normalize(residual_7 + (i / 16) * 16, 16, i % 16, 1e-5f);
-    });
+    float* normalized_8 = scratch + 6144LL * instances;
+    normalized_8_kernel<<<3 * instances, 256, 0, stream>>>(residual_7, normalized_8);
 
-    auto global_layer_up_9 = scratch.view(6912);
-    batch.parallel_for(1536, stream, [=] __device__ (int i) {
-        int row = i / 32, col = i % 32;
-        float sum = global_layer_up_bias[col];
-        for (int k = 0; k < 16; ++k)
-            sum += normalized_8[row * 16 + k] * global_layer_up_weight[col * 16 + k];
-        global_layer_up_9[i] = sum;
-    });
+    float* global_layer_up_9 = scratch + 6912LL * instances;
+    global_layer_up_9_kernel<<<6 * instances, 256, 0, stream>>>(
+        global_layer_up_weight, global_layer_up_bias, normalized_8, global_layer_up_9);
 
-    auto gelu_10 = scratch.view(8448);
-    batch.parallel_for(1536, stream, [=] __device__ (int i) {
-        gelu_10[i] = gelu(global_layer_up_9[i]);
-    });
+    float* gelu_10 = scratch + 8448LL * instances;
+    gelu_10_kernel<<<6 * instances, 256, 0, stream>>>(global_layer_up_9, gelu_10);
 
-    auto global_layer_down_11 = scratch.view(9984);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        int row = i / 16, col = i % 16;
-        float sum = global_layer_down_bias[col];
-        for (int k = 0; k < 32; ++k)
-            sum += gelu_10[row * 32 + k] * global_layer_down_weight[col * 32 + k];
-        global_layer_down_11[i] = sum;
-    });
+    float* global_layer_down_11 = scratch + 9984LL * instances;
+    global_layer_down_11_kernel<<<3 * instances, 256, 0, stream>>>(
+        global_layer_down_weight, global_layer_down_bias, gelu_10, global_layer_down_11);
 
-    auto residual_12 = scratch.view(10752);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        residual_12[i] = residual_7[i] + global_layer_down_11[i];
-    });
+    float* residual_12 = scratch + 10752LL * instances;
+    residual_12_kernel<<<3 * instances, 256, 0, stream>>>(
+        residual_7, global_layer_down_11, residual_12);
 
-    auto normalized_13 = scratch.view(11520);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        normalized_13[i] = normalize(residual_12 + (i / 16) * 16, 16, i % 16, 1e-5f);
-    });
+    float* normalized_13 = scratch + 11520LL * instances;
+    normalized_13_kernel<<<3 * instances, 256, 0, stream>>>(residual_12, normalized_13);
 
-    auto layer_query_14 = scratch.view(12288);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        int row = i / 16, col = i % 16;
-        float sum = layer_query_bias[col];
-        for (int k = 0; k < 16; ++k)
-            sum += normalized_13[row * 16 + k] * layer_query_weight[col * 16 + k];
-        layer_query_14[i] = sum;
-    });
+    float* layer_query_14 = scratch + 12288LL * instances;
+    layer_query_14_kernel<<<3 * instances, 256, 0, stream>>>(
+        layer_query_weight, layer_query_bias, normalized_13, layer_query_14);
 
-    auto layer_key_15 = scratch.view(13056);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        int row = i / 16, col = i % 16;
-        float sum = layer_key_bias[col];
-        for (int k = 0; k < 16; ++k)
-            sum += normalized_13[row * 16 + k] * layer_key_weight[col * 16 + k];
-        layer_key_15[i] = sum;
-    });
+    float* layer_key_15 = scratch + 13056LL * instances;
+    layer_key_15_kernel<<<3 * instances, 256, 0, stream>>>(
+        layer_key_weight, layer_key_bias, normalized_13, layer_key_15);
 
-    auto layer_value_16 = scratch.view(13824);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        int row = i / 16, col = i % 16;
-        float sum = layer_value_bias[col];
-        for (int k = 0; k < 16; ++k)
-            sum += normalized_13[row * 16 + k] * layer_value_weight[col * 16 + k];
-        layer_value_16[i] = sum;
-    });
+    float* layer_value_16 = scratch + 13824LL * instances;
+    layer_value_16_kernel<<<3 * instances, 256, 0, stream>>>(
+        layer_value_weight, layer_value_bias, normalized_13, layer_value_16);
 
-    auto local_attention_17 = scratch.view(14592);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        int feature = i % 8;
-        int query = i - feature;
-        int position = i / 16 % 24;
-        float sum = 0;
-        float peak = -CUDART_INF_F, total = 0;
-        for (int j = 0; j < 24; ++j) {
-            int key = query + (j - position) * 16;
-            if (!(j <= position && j > position - 8)) continue;
-            float score = 0;
-            for (int k = 0; k < 8; ++k) score += layer_query_14[query + k] * layer_key_15[key + k];
-            score *= rsqrtf(8.f);
-            float next = fmaxf(peak, score);
-            float factor = expf(peak - next);
-            float weight = expf(score - next);
-            sum = sum * factor + weight * layer_value_16[key + feature];
-            total = total * factor + weight;
-            peak = next;
-        }
-        local_attention_17[i] = sum / total;
-    });
+    float* local_attention_17 = scratch + 14592LL * instances;
+    local_attention_17_kernel<<<3 * instances, 256, 0, stream>>>(
+        layer_query_14, layer_key_15, layer_value_16, local_attention_17);
 
-    auto layer_projection_18 = scratch.view(15360);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        int row = i / 16, col = i % 16;
-        float sum = layer_projection_bias[col];
-        for (int k = 0; k < 16; ++k)
-            sum += local_attention_17[row * 16 + k] * layer_projection_weight[col * 16 + k];
-        layer_projection_18[i] = sum;
-    });
+    float* layer_projection_18 = scratch + 15360LL * instances;
+    layer_projection_18_kernel<<<3 * instances, 256, 0, stream>>>(
+        layer_projection_weight, layer_projection_bias, local_attention_17, layer_projection_18);
 
-    auto residual_19 = scratch.view(16128);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        residual_19[i] = residual_12[i] + layer_projection_18[i];
-    });
+    float* residual_19 = scratch + 16128LL * instances;
+    residual_19_kernel<<<3 * instances, 256, 0, stream>>>(
+        residual_12, layer_projection_18, residual_19);
 
-    auto normalized_20 = scratch.view(16896);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        normalized_20[i] = normalize(residual_19 + (i / 16) * 16, 16, i % 16, 1e-5f);
-    });
+    float* normalized_20 = scratch + 16896LL * instances;
+    normalized_20_kernel<<<3 * instances, 256, 0, stream>>>(residual_19, normalized_20);
 
-    auto layer_up_21 = scratch.view(17664);
-    batch.parallel_for(1536, stream, [=] __device__ (int i) {
-        int row = i / 32, col = i % 32;
-        float sum = layer_up_bias[col];
-        for (int k = 0; k < 16; ++k)
-            sum += normalized_20[row * 16 + k] * layer_up_weight[col * 16 + k];
-        layer_up_21[i] = sum;
-    });
+    float* layer_up_21 = scratch + 17664LL * instances;
+    layer_up_21_kernel<<<6 * instances, 256, 0, stream>>>(
+        layer_up_weight, layer_up_bias, normalized_20, layer_up_21);
 
-    auto gelu_22 = scratch.view(19200);
-    batch.parallel_for(1536, stream, [=] __device__ (int i) {
-        gelu_22[i] = gelu(layer_up_21[i]);
-    });
+    float* gelu_22 = scratch + 19200LL * instances;
+    gelu_22_kernel<<<6 * instances, 256, 0, stream>>>(layer_up_21, gelu_22);
 
-    auto layer_down_23 = scratch.view(20736);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        int row = i / 16, col = i % 16;
-        float sum = layer_down_bias[col];
-        for (int k = 0; k < 32; ++k)
-            sum += gelu_22[row * 32 + k] * layer_down_weight[col * 32 + k];
-        layer_down_23[i] = sum;
-    });
+    float* layer_down_23 = scratch + 20736LL * instances;
+    layer_down_23_kernel<<<3 * instances, 256, 0, stream>>>(
+        layer_down_weight, layer_down_bias, gelu_22, layer_down_23);
 
-    auto residual_24 = scratch.view(21504);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        residual_24[i] = residual_19[i] + layer_down_23[i];
-    });
+    float* residual_24 = scratch + 21504LL * instances;
+    residual_24_kernel<<<3 * instances, 256, 0, stream>>>(
+        residual_19, layer_down_23, residual_24);
 
-    auto normalized_25 = scratch.view(22272);
-    batch.parallel_for(768, stream, [=] __device__ (int i) {
-        normalized_25[i] = normalize(residual_24 + (i / 16) * 16, 16, i % 16, 1e-5f);
-    });
+    float* normalized_25 = scratch + 22272LL * instances;
+    normalized_25_kernel<<<3 * instances, 256, 0, stream>>>(residual_24, normalized_25);
 
-    auto logits_26 = batch_view<float>(output);
-    batch.parallel_for(3072, stream, [=] __device__ (int i) {
-        int row = i / 64, col = i % 64;
-        float sum = logits_bias[col];
-        for (int k = 0; k < 16; ++k)
-            sum += normalized_25[row * 16 + k] * logits_weight[col * 16 + k];
-        logits_26[i] = sum;
-    });
+    float* logits_26 = output.fp32();
+    logits_26_kernel<<<12 * instances, 256, 0, stream>>>(
+        logits_weight, logits_bias, normalized_25, logits_26);
+    cudaFreeAsync(scratch, stream);
 }

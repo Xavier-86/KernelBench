@@ -1,8 +1,31 @@
 # 2/85 Conv2d GroupNorm Scale MaxPool Clamp
 
-Apply NCHW cross-correlation using `conv.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group. Add `conv.bias` per output channel. Apply group normalization with 16 groups and multiply by `scale` per channel. Apply max pooling per sample and channel with kernel 4×4, stride 4×4, padding 0×0 and dilation 1×1. Clamp to `[0, 1]`.
+## Formula and calculation
 
-Normalize each contiguous group of channels or features within a sample, including any spatial axes. Apply the supplied normalization weight and bias per channel or feature. Use `(v - mean) / sqrt(variance + 1e-5)` with population variance before any affine transform.
+1. Apply NCHW cross-correlation using `conv.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group. Add `conv.bias` per output channel.
+2. Apply group normalization with 16 groups and multiply by `scale` per channel.
+3. Apply max pooling per sample and channel with kernel 4×4, stride 4×4, padding 0×0 and dilation 1×1.
+4. Clamp to `[0, 1]`.
+
+```text
+q = p + t
+z[b,o,p] = conv.bias[o] + sum_(c,t) x[b,c,q] * conv.weight[o,c,t]
+a = GN(z, 16) * scale
+output = clamp(pool(a), 0, 1)
+```
+
+**Operator formulas**
+
+```text
+pool(v)[p] = max_t v[p * [4,4] + t]
+normalize(v) = (v - mean(v)) / sqrt(mean((v - mean(v))^2) + 1e-5)
+GN(v, G) = normalize(v) * group_norm.weight + group_norm.bias
+clamp(v, lo, hi) = min(hi, max(lo, v))
+```
+
+- For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip out-of-range input coordinates `q`.
+- For pooling, `p` is the output position and `t` ranges over the specified kernel offsets.
+- For `GN`, split the channels or features into `G` equal contiguous groups per sample. Normalize each group including all spatial positions, then apply the affine parameters per channel or feature.
 
 ## Inputs and output
 

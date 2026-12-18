@@ -19,23 +19,38 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[10]` | `classifier_bias` | float32 | `[10]` |
 | `output` | `output` | float32 | `[2, 10]` |
 
+## Formula and calculation
+
+Use NCHW order. For a convolution with `G` groups, stride `s` and padding `P`, let `C` and `O` be the input and output channel counts. Sum over local channels `j` from 0 to `C/G - 1` and all kernel offsets `t`. Treat out-of-bounds inputs as zero.
+
+For each linear layer, use the weight and bias with the corresponding name. Apply the transform to each row independently.
+
+```text
+g = floor(o / (O/G))
+c = g * (C/G) + j
+conv(x)[b,o,p] = bias[o] + sum_(j,t) weight[o,j,t] * x[b,c,s*p + t - P]
+linear(x)[j] = bias[j] + sum_k x[k] * weight[j,k]
+GELU(x) = 0.5 * x * (1 + erf(x / sqrt(2)))
+LayerNorm(x) = (x - mean(x)) / sqrt(mean((x - mean(x))^2) + 1e-5)
+```
+
 ## Forward pass
 
-For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters.
+Use `sN` for the result of step `N`. Each step takes the preceding result unless another source is specified. Write `output = s13`.
 
 1. Apply `conv0` to `image` with a 4×4 kernel, stride 4, padding 0 and 1 group.
-2. Flatten the spatial dimensions and transpose to token-major order.
+2. Flatten the patch grid in row-major order and set `tokens[b,4*h+w,c] = patches[b,c,h,w]`.
 3. Group consecutive tokens in fours and transpose each 4×16 block to 16×4.
 4. Apply the `spatial` linear layer to each row of four values.
 5. Transpose each block back to 4×16.
-6. Add the outputs of steps 2 and 5.
-7. Apply layer normalization over the last axis with epsilon 1e-5.
-8. Compute `up`.
+6. Add `s2 + s5` elementwise.
+7. Apply layer normalization over the last axis.
+8. Compute `up(s7)` with the linear formula.
 9. Apply GELU.
-10. Compute `down`.
-11. Add the outputs of steps 6 and 10.
-12. Average the patch tokens.
-13. Apply the final linear classifier.
+10. Compute `down(s9)` with the linear formula.
+11. Add `s6 + s10` elementwise.
+12. Average the 16 patch tokens separately for each sample and feature.
+13. Compute `classifier(s12)` for each sample.
 
 ## CUDA implementation
 

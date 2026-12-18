@@ -1,6 +1,20 @@
 # 1/26 GELU
 
-Compute `0.5 * x * (1 + erf(x / sqrt(2)))` elementwise.
+## Formula and calculation
+
+Apply the function independently at every index `i`. Preserve the input shape.
+
+```text
+v = x[i]
+output[i] = 0.5 * v * (1 + erf(v / sqrt(2)))
+```
+
+**Worked example**
+
+```text
+x      = [-2, 0, 3]
+output ≈ [-0.0455, 0.0000, 2.9960]
+```
 
 ## Inputs and output
 

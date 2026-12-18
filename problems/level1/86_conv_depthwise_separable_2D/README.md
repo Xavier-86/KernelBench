@@ -1,6 +1,16 @@
 # 1/86 Depthwise separable 2D convolution
 
+## Formula and calculation
+
 Apply NCHW cross-correlation using `depthwise.weight` with kernel 3×3, stride 1×1, padding 1×1 and dilation 1×1. Use 8 groups. Apply NCHW cross-correlation using `pointwise.weight` with kernel 1×1, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group.
+
+For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip out-of-range input coordinates `q`. Each depthwise filter reads only its own input channel.
+
+```text
+q = p - [1,1] + t
+h[b,o,p] = sum_t x[b,o,q] * depthwise.weight[o,0,t]
+output[b,o,p] = sum_c h[b,c,p] * pointwise.weight[o,c,0,0]
+```
 
 ## Inputs and output
 

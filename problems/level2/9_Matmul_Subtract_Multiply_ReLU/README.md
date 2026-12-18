@@ -1,6 +1,21 @@
 # 2/9 Matmul Subtract Multiply ReLU
 
+## Formula and calculation
+
 Compute `x @ linear.weightᵀ + linear.bias` for each row. Subtract 2, multiply by 1.5 and apply ReLU.
+
+```text
+z = x @ linear.weight^T + linear.bias
+output = ReLU((z - 2) * 1.5)
+```
+
+**Operator formulas**
+
+```text
+ReLU(v) = max(0, v)
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
 
 ## Inputs and output
 

@@ -1,8 +1,24 @@
 # 2/52 Conv2d Activation BatchNorm
 
+## Formula and calculation
+
 Apply NCHW cross-correlation using `conv.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group. Add `conv.bias` per output channel. Apply Mish followed by batch normalization.
 
-Use the supplied running mean and variance for each channel or feature, then apply the normalization weight and bias. Ignore the batch counter. Use `(v - mean) / sqrt(variance + 1e-5)` with population variance before any affine transform. Use `Mish(v) = v * tanh(log(1 + exp(v)))`.
+```text
+q = p + t
+z[b,o,p] = conv.bias[o] + sum_(c,t) x[b,c,q] * conv.weight[o,c,t]
+output = BN(Mish(z))
+```
+
+**Operator formulas**
+
+```text
+BN(v) = (v - bn.running_mean) / sqrt(bn.running_var + 1e-5) * bn.weight + bn.bias
+Mish(v) = v * tanh(log(1 + exp(v)))
+```
+
+- For sample `b`, output channel `o` and spatial position `p`, sum over input channels in the same group and all kernel positions `t`. Spatial arithmetic is componentwise. Skip out-of-range input coordinates `q`.
+- Use the stored batch statistics per channel or feature. Ignore the batch counter.
 
 ## Inputs and output
 

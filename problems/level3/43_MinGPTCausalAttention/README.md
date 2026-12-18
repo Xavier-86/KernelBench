@@ -17,13 +17,27 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[8]` | `self_projection_bias` | float32 | `[16]` |
 | `output` | `output` | float32 | `[2, 16, 16]` |
 
+## Formula and calculation
+
+For each linear layer, use the weight and bias with the corresponding name. Apply the transform to each row independently.
+
+For each head and query position `p`, use the keys allowed by the attention step. Concatenate the two head outputs along the feature axis before the projection.
+
+```text
+linear(x)[j] = bias[j] + sum_k x[k] * weight[j,k]
+score[p,j] = sum_k Q[p,k] * K[j,k] / sqrt(8)
+m = max_j score[p,j]
+a[p,j] = exp(score[p,j] - m) / sum_l exp(score[p,l] - m)
+head[p,d] = sum_j a[p,j] * V[j,d]
+```
+
 ## Forward pass
 
-For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters. For each attention head, apply softmax to the allowed key scores in `Q @ Kᵀ / sqrt(8)`, multiply by `V` and concatenate the heads before projection.
+Use `sN` for the result of step `N`. Each step takes the preceding result unless another source is specified. Write `output = s3`.
 
-1. Project queries, keys and values into two heads of width 8.
+1. Compute `Q = self_query(tokens)`, `K = self_key(tokens)` and `V = self_value(tokens)`. Split each into two heads of width 8.
 2. Attend to all positions up to and including the current token.
-3. Compute `self_projection`.
+3. Compute `self_projection(s2)` with the linear formula.
 
 ## CUDA implementation
 

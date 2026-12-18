@@ -1,6 +1,21 @@
 # 2/76 Gemm Add ReLU
 
+## Formula and calculation
+
 Compute `x @ gemm.weightᵀ` for each row. Add `bias` per feature and apply ReLU.
+
+```text
+z = x @ gemm.weight^T
+output = ReLU(z + bias)
+```
+
+**Operator formulas**
+
+```text
+ReLU(v) = max(0, v)
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
 
 ## Inputs and output
 

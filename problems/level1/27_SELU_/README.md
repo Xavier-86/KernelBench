@@ -1,6 +1,20 @@
 # 1/27 SELU
 
-For each element, write `1.0507009873554805 * x` if positive and `1.0507009873554805 * 1.6732632423543772 * (exp(x) - 1)` otherwise.
+## Formula and calculation
+
+Apply the function independently at every index `i`. Preserve the input shape.
+
+```text
+v = x[i]
+output[i] = 1.0507009873554805 * (v if v > 0 else 1.6732632423543772 * (exp(v) - 1))
+```
+
+**Worked example**
+
+```text
+x      = [-2, 0, 3]
+output ≈ [-1.5202, 0.0000, 3.1521]
+```
 
 ## Inputs and output
 

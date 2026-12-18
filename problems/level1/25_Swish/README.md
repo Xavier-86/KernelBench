@@ -1,6 +1,20 @@
 # 1/25 Swish
 
-Compute `x / (1 + exp(-x))` elementwise.
+## Formula and calculation
+
+Apply the function independently at every index `i`. Preserve the input shape.
+
+```text
+v = x[i]
+output[i] = v / (1 + exp(-v))
+```
+
+**Worked example**
+
+```text
+x      = [-2, 0, 3]
+output ≈ [-0.2384, 0.0000, 2.8577]
+```
 
 ## Inputs and output
 

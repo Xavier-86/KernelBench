@@ -1,8 +1,25 @@
 # 2/62 Matmul GroupNorm LeakyReLU Sum
 
+## Formula and calculation
+
 Compute `x @ fc.weightᵀ + fc.bias` for each row. Apply group normalization with 512 groups and leaky ReLU with negative slope 0.01. Add each resulting element to itself.
 
-Normalize each contiguous group of channels or features within a sample, including any spatial axes. Apply the supplied normalization weight and bias per channel or feature. Use `(v - mean) / sqrt(variance + 1e-5)` with population variance before any affine transform.
+```text
+z = x @ fc.weight^T + fc.bias
+a = LeakyReLU(GN(z, 512), 0.01)
+output = a + a
+```
+
+**Operator formulas**
+
+```text
+normalize(v) = (v - mean(v)) / sqrt(mean((v - mean(v))^2) + 1e-5)
+GN(v, G) = normalize(v) * gn.weight + gn.bias
+LeakyReLU(v, a) = v if v >= 0, otherwise a * v
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- For `GN`, split the channels or features into `G` equal contiguous groups per sample. Normalize each group including all spatial positions, then apply the affine parameters per channel or feature.
 
 ## Inputs and output
 

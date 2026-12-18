@@ -1,6 +1,20 @@
 # 1/32 HardTanh
 
-Clamp every element to `[-1, 1]`.
+## Formula and calculation
+
+Apply the function independently at every index `i`. Preserve the input shape.
+
+```text
+v = x[i]
+output[i] = min(1, max(-1, v))
+```
+
+**Worked example**
+
+```text
+x      = [-2, 0, 3]
+output ≈ [-1.0000, 0.0000, 1.0000]
+```
 
 ## Inputs and output
 

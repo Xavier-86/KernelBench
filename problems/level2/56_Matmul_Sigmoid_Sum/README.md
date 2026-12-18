@@ -1,6 +1,22 @@
 # 2/56 Matmul Sigmoid Sum
 
+## Formula and calculation
+
 Compute `x @ linear.weightᵀ + linear.bias` for each row. Apply sigmoid and sum each row.
+
+```text
+z = x @ linear.weight^T + linear.bias
+output = sum_features(sigmoid(z))
+```
+
+**Operator formulas**
+
+```text
+sigmoid(v) = 1 / (1 + exp(-v))
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 

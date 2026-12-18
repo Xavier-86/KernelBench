@@ -1,6 +1,12 @@
 # 1/17 Matmul with transposed B
 
-Compute `A @ Bᵀ`, so `output[i,j] = sum_k A[i,k] * B[j,k]`.
+## Formula and calculation
+
+For each output entry, multiply matching elements along the shared dimension `k` and sum the products.
+
+```text
+output[i,j] = sum_k A[i,k] * B[j,k]
+```
 
 ## Inputs and output
 

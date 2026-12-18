@@ -1,6 +1,15 @@
 # 1/33 BatchNorm
 
-For each channel, compute `(x - running_mean) / sqrt(running_var + 1e-5) * weight + bias` using the supplied batch normalization parameters. Ignore the batch counter.
+## Formula and calculation
+
+Use the stored statistics for each channel. Ignore the batch counter.
+
+```text
+m = bn.running_mean[c]
+var = bn.running_var[c]
+z = (x[b,c,h,w] - m) / sqrt(var + 1e-5)
+output[b,c,h,w] = z * bn.weight[c] + bn.bias[c]
+```
 
 ## Inputs and output
 

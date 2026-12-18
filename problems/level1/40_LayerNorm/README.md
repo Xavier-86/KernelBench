@@ -1,6 +1,16 @@
 # 1/40 LayerNorm
 
-Compute each row's mean and population variance across its columns. For column `j`, write `(x - mean) / sqrt(variance + 1e-5) * ln.weight[j] + ln.bias[j]`.
+## Formula and calculation
+
+Compute the mean and population variance for each row, then scale and shift each column.
+
+```text
+R = x[b,:]
+m = mean(R)
+var = mean((R - m)^2)
+z = (x[b,j] - m) / sqrt(var + 1e-5)
+output[b,j] = z * ln.weight[j] + ln.bias[j]
+```
 
 ## Inputs and output
 

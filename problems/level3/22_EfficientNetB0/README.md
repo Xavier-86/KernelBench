@@ -33,9 +33,29 @@ Compute the forward pass below for each instance and write the result of the las
 | `inputs[24]` | `classifier_bias` | float32 | `[10]` |
 | `output` | `output` | float32 | `[2, 10]` |
 
+## Formula and calculation
+
+Use NCHW order. For a convolution with `G` groups, stride `s` and padding `P`, let `C` and `O` be the input and output channel counts. Sum over local channels `j` from 0 to `C/G - 1` and all kernel offsets `t`. Treat out-of-bounds inputs as zero.
+
+For pooling, use the same spatial coordinates within each channel. Max pooling ignores out-of-bounds positions. Average pooling divides the sum by the full kernel area.
+
+For each linear layer, use the weight and bias with the corresponding name. Apply the transform to each row independently.
+
+```text
+g = floor(o / (O/G))
+c = g * (C/G) + j
+conv(x)[b,o,p] = bias[o] + sum_(j,t) weight[o,j,t] * x[b,c,s*p + t - P]
+max_pool(x)[b,c,p] = max_t x[b,c,s*p + t - P]
+avg_pool(x)[b,c,p] = mean_t x[b,c,s*p + t - P]
+linear(x)[j] = bias[j] + sum_k x[k] * weight[j,k]
+ReLU(x) = max(0, x)
+sigmoid(x) = 1 / (1 + exp(-x))
+SiLU(x) = x * sigmoid(x)
+```
+
 ## Forward pass
 
-For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters.
+Use `sN` for the result of step `N`. Each step takes the preceding result unless another source is specified. Write `output = s27`.
 
 1. Apply `conv0` to `image` with a 3×3 kernel, stride 1, padding 1 and 1 group.
 2. Apply ReLU.
@@ -44,26 +64,26 @@ For each linear layer, compute `x @ weightᵀ + bias` using the matching paramet
 5. Apply `conv4` to step 4 with a 3×3 kernel, stride 1, padding 1 and 16 groups.
 6. Apply SiLU.
 7. Apply 16×16 average pooling to step 6 with stride 16 and padding 0.
-8. Compute `shrink7`.
+8. Compute `shrink7(flatten_per_sample(s7))` in row-major order.
 9. Apply SiLU.
-10. Compute `expand9`.
+10. Compute `expand9(s9)` with the linear formula.
 11. Multiply each channel of step 6 by the sigmoid of its value from step 10.
 12. Apply `conv11` to step 11 with a 1×1 kernel, stride 1, padding 0 and 1 group.
-13. Add the outputs of steps 2 and 12.
+13. Add `s2 + s12` elementwise.
 14. Apply 2×2 max pooling to step 13 with stride 2 and padding 0.
 15. Apply `conv14` to step 14 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 16. Apply SiLU.
 17. Apply `conv16` to step 16 with a 3×3 kernel, stride 1, padding 1 and 16 groups.
 18. Apply SiLU.
 19. Apply 8×8 average pooling to step 18 with stride 8 and padding 0.
-20. Compute `shrink19`.
+20. Compute `shrink19(flatten_per_sample(s19))` in row-major order.
 21. Apply SiLU.
-22. Compute `expand21`.
+22. Compute `expand21(s21)` with the linear formula.
 23. Multiply each channel of step 18 by the sigmoid of its value from step 22.
 24. Apply `conv23` to step 23 with a 1×1 kernel, stride 1, padding 0 and 1 group.
-25. Add the outputs of steps 14 and 24.
+25. Add `s14 + s24` elementwise.
 26. Apply 8×8 average pooling to step 25 with stride 8 and padding 0.
-27. Apply the final linear classifier.
+27. Apply `classifier(flatten_per_sample(s26))` in row-major order.
 
 ## CUDA implementation
 

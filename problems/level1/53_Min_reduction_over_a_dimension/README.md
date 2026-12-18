@@ -1,6 +1,12 @@
 # 1/53 Min reduction over a dimension
 
-For each batch index `b` and column `j`, write the minimum of `x[b,:,j]` to `output[b,j]`.
+## Formula and calculation
+
+Reduce axis 1 independently for each batch and column.
+
+```text
+output[b,j] = min_k x[b,k,j]
+```
 
 ## Inputs and output
 

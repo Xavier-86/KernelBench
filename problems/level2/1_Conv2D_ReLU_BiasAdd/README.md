@@ -1,6 +1,21 @@
 # 2/1 Conv2D ReLU BiasAdd
 
+## Formula and calculation
+
 Apply a 3×3 NCHW cross-correlation with `conv.weight`, unit stride and dilation, no padding and one group. Add `conv.bias` per output channel, apply ReLU, then add the separate `bias` per channel.
+
+```text
+z[b,o,h,w] = conv.bias[o] + sum_(c,r,s) x[b,c,h+r,w+s] * conv.weight[o,c,r,s]
+output = ReLU(z) + bias
+```
+
+**Operator formulas**
+
+```text
+ReLU(v) = max(0, v)
+```
+
+- Sum over all input channels `c` and kernel offsets `r,s` from 0 through 2.
 
 ## Inputs and output
 

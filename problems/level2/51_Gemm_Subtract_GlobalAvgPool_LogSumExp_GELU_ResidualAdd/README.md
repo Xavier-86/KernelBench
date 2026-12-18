@@ -1,8 +1,25 @@
 # 2/51 Gemm Subtract GlobalAvgPool LogSumExp GELU ResidualAdd
 
-Compute `x @ gemm.weightᵀ + gemm.bias` for each row. Subtract `subtract` per feature and average each row. Log-sum-exp over the single remaining feature preserves this mean. Apply GELU and add the resulting scalar to every entry of the corresponding original row of `x`.
+## Formula and calculation
 
-Use `GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))`.
+1. Compute `x @ gemm.weightᵀ + gemm.bias` for each row.
+2. Subtract `subtract` per feature and average each row. Log-sum-exp over the single remaining feature preserves this mean.
+3. Apply GELU and add the resulting scalar to every entry of the corresponding original row of `x`.
+
+```text
+z = x @ gemm.weight^T + gemm.bias
+m = mean_features(z - subtract)
+output = x + GELU(m)
+```
+
+**Operator formulas**
+
+```text
+GELU(v) = 0.5 * v * (1 + erf(v / sqrt(2)))
+```
+
+- Each linear layer computes `(x @ W^T)[b,j] = sum_k x[b,k] * W[j,k]`. Broadcast any layer bias across rows.
+- Subscripts identify the reduction or normalization axes. Keep or remove singleton axes to match the output shape.
 
 ## Inputs and output
 
