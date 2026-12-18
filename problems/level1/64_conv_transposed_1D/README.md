@@ -1,15 +1,15 @@
-# 1/64 conv transposed 1D
+# 1/64 Transposed 1D convolution
 
-Performs a transposed 1D convolution operation.
+Apply NCW transposed convolution using `conv1d_transpose.weight` with kernel 3, stride 1, padding 0 and dilation 1. Use 1 group. Set output padding to 0.
 
-Args:
-    in_channels (int): Number of channels in the input tensor.
-    out_channels (int): Number of channels produced by the convolution.
-    kernel_size (int): Size of the convolution kernel.
-    stride (int, optional): Stride of the convolution. Defaults to 1.
-    padding (int, optional): Padding applied to the input. Defaults to 0.
-    output_padding (int, optional): Additional size added to one side of the output shape. Defaults to 0.
-    groups (int, optional): Number of blocked connections from input channels to output channels. Defaults to 1.
-    bias (bool, optional): If `True`, adds a learnable bias to the output. Defaults to `False`.
+## Inputs and output
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/64_conv_transposed_1D.py)
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 8, 257]` |
+| `inputs[1]` | `conv1d_transpose.weight` | float32 | `[8, 8, 3]` |
+| `output` | `output` | float32 | `[2, 8, 259]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

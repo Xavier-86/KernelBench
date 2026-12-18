@@ -1,68 +1,72 @@
 # 3/16 DenseNet201
 
-Implement a compact forward pass using the supplied local weights.
+Compute the forward pass below for each instance and write the result of the last step to `output`.
 
-## Tensor layout
+## Inputs and output
 
-| Index | Name | Type | Shape |
+| Argument | Name | Type | Shape |
 | --- | --- | --- | --- |
-| `inputs[0]` | image | float32 | [2, 3, 16, 16] |
-| `inputs[1]` | conv0_weight | float32 | [8, 3, 3, 3] |
-| `inputs[2]` | conv0_bias | float32 | [8] |
-| `inputs[3]` | conv3_weight | float32 | [4, 8, 3, 3] |
-| `inputs[4]` | conv3_bias | float32 | [4] |
-| `inputs[5]` | conv6_weight | float32 | [4, 12, 3, 3] |
-| `inputs[6]` | conv6_bias | float32 | [4] |
-| `inputs[7]` | conv9_weight | float32 | [4, 16, 3, 3] |
-| `inputs[8]` | conv9_bias | float32 | [4] |
-| `inputs[9]` | conv11_weight | float32 | [8, 20, 1, 1] |
-| `inputs[10]` | conv11_bias | float32 | [8] |
-| `inputs[11]` | conv15_weight | float32 | [4, 8, 3, 3] |
-| `inputs[12]` | conv15_bias | float32 | [4] |
-| `inputs[13]` | conv18_weight | float32 | [4, 12, 3, 3] |
-| `inputs[14]` | conv18_bias | float32 | [4] |
-| `inputs[15]` | conv21_weight | float32 | [4, 16, 3, 3] |
-| `inputs[16]` | conv21_bias | float32 | [4] |
-| `inputs[17]` | conv24_weight | float32 | [4, 20, 3, 3] |
-| `inputs[18]` | conv24_bias | float32 | [4] |
-| `inputs[19]` | conv27_weight | float32 | [4, 24, 3, 3] |
-| `inputs[20]` | conv27_bias | float32 | [4] |
-| `inputs[21]` | classifier_weight | float32 | [10, 28] |
-| `inputs[22]` | classifier_bias | float32 | [10] |
-| `output` | output | float32 | [2, 10] |
+| `inputs[0]` | `image` | float32 | `[2, 3, 16, 16]` |
+| `inputs[1]` | `conv0_weight` | float32 | `[8, 3, 3, 3]` |
+| `inputs[2]` | `conv0_bias` | float32 | `[8]` |
+| `inputs[3]` | `conv3_weight` | float32 | `[4, 8, 3, 3]` |
+| `inputs[4]` | `conv3_bias` | float32 | `[4]` |
+| `inputs[5]` | `conv6_weight` | float32 | `[4, 12, 3, 3]` |
+| `inputs[6]` | `conv6_bias` | float32 | `[4]` |
+| `inputs[7]` | `conv9_weight` | float32 | `[4, 16, 3, 3]` |
+| `inputs[8]` | `conv9_bias` | float32 | `[4]` |
+| `inputs[9]` | `conv11_weight` | float32 | `[8, 20, 1, 1]` |
+| `inputs[10]` | `conv11_bias` | float32 | `[8]` |
+| `inputs[11]` | `conv15_weight` | float32 | `[4, 8, 3, 3]` |
+| `inputs[12]` | `conv15_bias` | float32 | `[4]` |
+| `inputs[13]` | `conv18_weight` | float32 | `[4, 12, 3, 3]` |
+| `inputs[14]` | `conv18_bias` | float32 | `[4]` |
+| `inputs[15]` | `conv21_weight` | float32 | `[4, 16, 3, 3]` |
+| `inputs[16]` | `conv21_bias` | float32 | `[4]` |
+| `inputs[17]` | `conv24_weight` | float32 | `[4, 20, 3, 3]` |
+| `inputs[18]` | `conv24_bias` | float32 | `[4]` |
+| `inputs[19]` | `conv27_weight` | float32 | `[4, 24, 3, 3]` |
+| `inputs[20]` | `conv27_bias` | float32 | `[4]` |
+| `inputs[21]` | `classifier_weight` | float32 | `[10, 28]` |
+| `inputs[22]` | `classifier_bias` | float32 | `[10]` |
+| `output` | `output` | float32 | `[2, 10]` |
 
 ## Forward pass
 
-1. Apply `conv0` with a 3x3 kernel, stride 1, padding 1 and groups 1.
+For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters.
+
+1. Apply `conv0` to `image` with a 3×3 kernel, stride 1, padding 1 and 1 group.
 2. Apply ReLU.
 3. Apply ReLU.
-4. Apply `conv3` with a 3x3 kernel, stride 1, padding 1 and groups 1.
-5. Concatenate branches on the channel axis.
+4. Apply `conv3` to step 3 with a 3×3 kernel, stride 1, padding 1 and 1 group.
+5. Concatenate the outputs of steps 2 and 4 along the channel axis in that order.
 6. Apply ReLU.
-7. Apply `conv6` with a 3x3 kernel, stride 1, padding 1 and groups 1.
-8. Concatenate branches on the channel axis.
+7. Apply `conv6` to step 6 with a 3×3 kernel, stride 1, padding 1 and 1 group.
+8. Concatenate the outputs of steps 5 and 7 along the channel axis in that order.
 9. Apply ReLU.
-10. Apply `conv9` with a 3x3 kernel, stride 1, padding 1 and groups 1.
-11. Concatenate branches on the channel axis.
-12. Apply `conv11` with a 1x1 kernel, stride 1, padding 1 and groups 1.
+10. Apply `conv9` to step 9 with a 3×3 kernel, stride 1, padding 1 and 1 group.
+11. Concatenate the outputs of steps 8 and 10 along the channel axis in that order.
+12. Apply `conv11` to step 11 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 13. Apply ReLU.
-14. Compute `pooled`.
+14. Apply 2×2 average pooling to step 13 with stride 2 and padding 0.
 15. Apply ReLU.
-16. Apply `conv15` with a 3x3 kernel, stride 1, padding 1 and groups 1.
-17. Concatenate branches on the channel axis.
+16. Apply `conv15` to step 15 with a 3×3 kernel, stride 1, padding 1 and 1 group.
+17. Concatenate the outputs of steps 14 and 16 along the channel axis in that order.
 18. Apply ReLU.
-19. Apply `conv18` with a 3x3 kernel, stride 1, padding 1 and groups 1.
-20. Concatenate branches on the channel axis.
+19. Apply `conv18` to step 18 with a 3×3 kernel, stride 1, padding 1 and 1 group.
+20. Concatenate the outputs of steps 17 and 19 along the channel axis in that order.
 21. Apply ReLU.
-22. Apply `conv21` with a 3x3 kernel, stride 1, padding 1 and groups 1.
-23. Concatenate branches on the channel axis.
+22. Apply `conv21` to step 21 with a 3×3 kernel, stride 1, padding 1 and 1 group.
+23. Concatenate the outputs of steps 20 and 22 along the channel axis in that order.
 24. Apply ReLU.
-25. Apply `conv24` with a 3x3 kernel, stride 1, padding 1 and groups 1.
-26. Concatenate branches on the channel axis.
+25. Apply `conv24` to step 24 with a 3×3 kernel, stride 1, padding 1 and 1 group.
+26. Concatenate the outputs of steps 23 and 25 along the channel axis in that order.
 27. Apply ReLU.
-28. Apply `conv27` with a 3x3 kernel, stride 1, padding 1 and groups 1.
-29. Concatenate branches on the channel axis.
-30. Compute `pooled`.
+28. Apply `conv27` to step 27 with a 3×3 kernel, stride 1, padding 1 and 1 group.
+29. Concatenate the outputs of steps 26 and 28 along the channel axis in that order.
+30. Apply 8×8 average pooling to step 29 with stride 8 and padding 0.
 31. Apply the final linear classifier.
 
-[CUDA reference](reference.cu) · [Upstream workload](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level3/16_DenseNet201.py)
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

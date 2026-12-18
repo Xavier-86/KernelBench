@@ -1,15 +1,15 @@
-# 1/56 conv standard 2D  asymmetric input  asymmetric kernel
+# 1/56 Standard 2D convolution
 
-Performs a standard 2D convolution operation with asymmetric input and kernel sizes.
+Apply NCHW cross-correlation using `conv2d.weight` with kernel 5×7, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group.
 
-Args:
-    in_channels (int): Number of channels in the input tensor.
-    out_channels (int): Number of channels produced by the convolution.
-    kernel_size (tuple): Tuple of two integers representing the height and width of the convolution kernel.
-    stride (tuple, optional): Tuple of two integers representing the stride in the height and width dimensions. Defaults to (1, 1).
-    padding (tuple, optional): Tuple of two integers representing the padding in the height and width dimensions. Defaults to (0, 0).
-    dilation (tuple, optional): Tuple of two integers representing the dilation in the height and width dimensions. Defaults to (1, 1).
-    groups (int, optional): Number of blocked connections from input channels to output channels. Defaults to 1.
-    bias (bool, optional): If `True`, adds a learnable bias to the output. Defaults to `False`.
+## Inputs and output
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/56_conv_standard_2D__asymmetric_input__asymmetric_kernel.py)
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 8, 24, 24]` |
+| `inputs[1]` | `conv2d.weight` | float32 | `[8, 8, 5, 7]` |
+| `output` | `output` | float32 | `[2, 8, 20, 18]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

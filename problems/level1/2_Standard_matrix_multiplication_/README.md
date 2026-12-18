@@ -1,5 +1,15 @@
 # 1/2 Standard matrix multiplication
 
-Simple model that performs a single matrix multiplication (C = A * B)
+Compute the matrix product `output[i,j] = sum_k A[i,k] * B[k,j]`.
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/2_Standard_matrix_multiplication_.py)
+## Inputs and output
+
+| Argument | Name | Type | Small | Medium | Large |
+| --- | --- | --- | --- | --- | --- |
+| `inputs[0]` | `A` | float32 | `[1, 5]` | `[31, 17]` | `[2048, 8192]` |
+| `inputs[1]` | `B` | float32 | `[5, 2]` | `[17, 35]` | `[8192, 4096]` |
+| `output` | `output` | float32 | `[1, 2]` | `[31, 35]` | `[2048, 4096]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Use the runtime tensor dimensions and write all `output.count` elements for every listed shape.

@@ -1,15 +1,15 @@
-# 1/79 conv transposed 1D asymmetric input square kernel   padded    strided    dilated
+# 1/79 Transposed 1D convolution
 
-Performs a transposed 1D convolution operation with asymmetric input and square kernel.
-Supports padding, striding, and dilation.
+Apply NCW transposed convolution using `conv1d_transpose.weight` with kernel 3, stride 2, padding 1 and dilation 2. Use 1 group. Set output padding to 0.
 
-Args:
-    in_channels (int): Number of channels in the input tensor.
-    out_channels (int): Number of channels produced by the convolution.
-    kernel_size (int): Size of the square convolution kernel.
-    stride (int, optional): Stride of the convolution. Defaults to 1.
-    padding (int, optional): Padding applied to the input. Defaults to 0.
-    dilation (int, optional): Spacing between kernel elements. Defaults to 1.
-    bias (bool, optional): If `True`, adds a learnable bias to the output. Defaults to `False`.
+## Inputs and output
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/79_conv_transposed_1D_asymmetric_input_square_kernel___padded____strided____dilated__.py)
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 8, 257]` |
+| `inputs[1]` | `conv1d_transpose.weight` | float32 | `[8, 8, 3]` |
+| `output` | `output` | float32 | `[2, 8, 515]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

@@ -1,5 +1,19 @@
 # 1/33 BatchNorm
 
-Simple model that performs Batch Normalization.
+For each channel, compute `(x - running_mean) / sqrt(running_var + 1e-5) * weight + bias` using the supplied batch normalization parameters. Ignore the batch counter.
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/33_BatchNorm.py)
+## Inputs and output
+
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 16, 32, 33]` |
+| `inputs[1]` | `bn.weight` | float32 | `[16]` |
+| `inputs[2]` | `bn.bias` | float32 | `[16]` |
+| `inputs[3]` | `bn.running_mean` | float32 | `[16]` |
+| `inputs[4]` | `bn.running_var` | float32 | `[16]` |
+| `inputs[5]` | `bn.num_batches_tracked` | int64 | scalar |
+| `output` | `output` | float32 | `[2, 16, 32, 33]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

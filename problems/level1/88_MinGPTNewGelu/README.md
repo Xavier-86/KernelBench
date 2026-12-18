@@ -1,6 +1,14 @@
 # 1/88 MinGPTNewGelu
 
-Implementation of the GELU activation function currently in Google BERT repo (identical to OpenAI GPT).
-Reference: Gaussian Error Linear Units (GELU) paper: https://arxiv.org/abs/1606.08415
+Apply the tanh approximation to GELU elementwise. Write `0.5 * x * (1 + tanh(sqrt(2/pi) * (x + 0.044715 * x³)))`.
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/88_MinGPTNewGelu.py)
+## Inputs and output
+
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 257]` |
+| `output` | `output` | float32 | `[2, 257]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

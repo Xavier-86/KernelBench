@@ -1,5 +1,14 @@
 # 1/45 Average Pooling 2D
 
-Simple model that performs 2D Average Pooling.
+Apply average pooling per sample and channel with kernel 11×11, stride 11×11, padding 0×0 and dilation 1×1.
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/45_Average_Pooling_2D.py)
+## Inputs and output
+
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 8, 24, 24]` |
+| `output` | `output` | float32 | `[2, 8, 2, 2]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

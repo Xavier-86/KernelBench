@@ -1,15 +1,15 @@
-# 1/77 conv transposed 3D square input square kernel   padded    dilated    strided
+# 1/77 Transposed 3D convolution
 
-Performs a 3D transposed convolution operation with square input and square kernel,
-and supports padding, dilation, and stride.
+Apply NCDHW transposed convolution using `conv_transpose3d.weight` with kernel 3×3×3, stride 2×2×2, padding 1×1×1 and dilation 2×2×2. Use 1 group. Set output padding to 0×0×0.
 
-Args:
-    in_channels (int): Number of channels in the input tensor.
-    out_channels (int): Number of channels produced by the convolution.
-    kernel_size (int): Size of the convolution kernel (square kernel, so only one value needed).
-    stride (int, optional): Stride of the convolution. Defaults to 1.
-    padding (int, optional): Padding applied to the input. Defaults to 0.
-    dilation (int, optional): Spacing between kernel elements. Defaults to 1.
-    bias (bool, optional): If `True`, adds a learnable bias to the output. Defaults to `False`.
+## Inputs and output
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/77_conv_transposed_3D_square_input_square_kernel___padded____dilated____strided__.py)
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 8, 16, 24, 24]` |
+| `inputs[1]` | `conv_transpose3d.weight` | float32 | `[8, 8, 3, 3, 3]` |
+| `output` | `output` | float32 | `[2, 8, 33, 49, 49]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

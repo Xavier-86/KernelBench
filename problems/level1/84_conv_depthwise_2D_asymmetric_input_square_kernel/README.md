@@ -1,13 +1,15 @@
-# 1/84 conv depthwise 2D asymmetric input square kernel
+# 1/84 Depthwise 2D convolution
 
-Performs a depthwise 2D convolution with asymmetric input and square kernel.
+Apply NCHW cross-correlation using `conv2d.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 8 groups.
 
-Args:
-    in_channels (int): Number of channels in the input tensor.
-    out_channels (int): Number of channels produced by the convolution.
-    kernel_size (int): Size of the square convolution kernel.
-    stride (int, optional): Stride of the convolution. Defaults to 1.
-    padding (int, optional): Padding applied to the input. Defaults to 0.
-    bias (bool, optional): If `True`, adds a learnable bias to the output. Defaults to `False`.
+## Inputs and output
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/84_conv_depthwise_2D_asymmetric_input_square_kernel.py)
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 8, 24, 24]` |
+| `inputs[1]` | `conv2d.weight` | float32 | `[8, 1, 3, 3]` |
+| `output` | `output` | float32 | `[2, 8, 22, 22]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

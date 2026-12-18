@@ -1,15 +1,15 @@
-# 1/63 conv standard 2D  square input  square kernel
+# 1/63 Standard 2D convolution
 
-Performs a standard 2D convolution operation with a square input and square kernel.
+Apply NCHW cross-correlation using `conv2d.weight` with kernel 3×3, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group.
 
-Args:
-    in_channels (int): Number of channels in the input tensor.
-    out_channels (int): Number of channels produced by the convolution.
-    kernel_size (int): Size of the square convolution kernel.
-    stride (int, optional): Stride of the convolution. Defaults to 1.
-    padding (int, optional): Padding applied to the input. Defaults to 0.
-    dilation (int, optional): Spacing between kernel elements. Defaults to 1.
-    groups (int, optional): Number of blocked connections from input channels to output channels. Defaults to 1.
-    bias (bool, optional): If `True`, adds a learnable bias to the output. Defaults to `False`.
+## Inputs and output
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/63_conv_standard_2D__square_input__square_kernel.py)
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 8, 24, 24]` |
+| `inputs[1]` | `conv2d.weight` | float32 | `[8, 8, 3, 3]` |
+| `output` | `output` | float32 | `[2, 8, 22, 22]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

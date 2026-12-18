@@ -1,5 +1,17 @@
 # 2/91 ConvTranspose2d Softmax BiasAdd Scaling Sigmoid
 
-Model that performs a transposed convolution, applies softmax, adds a bias term, scales the result, and applies sigmoid.
+Apply NCHW transposed convolution using `conv_transpose.weight` with kernel 4×4, stride 2×2, padding 1×1 and dilation 1×1. Use 1 group. Set output padding to 1×1. Add `conv_transpose.bias` per output channel. Apply softmax across channels at each spatial position. Add `bias` per channel, multiply by 2 and apply sigmoid.
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level2/91_ConvTranspose2d_Softmax_BiasAdd_Scaling_Sigmoid.py)
+## Inputs and output
+
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 64, 12, 12]` |
+| `inputs[1]` | `bias` | float32 | `[128, 1, 1]` |
+| `inputs[2]` | `conv_transpose.weight` | float32 | `[64, 128, 4, 4]` |
+| `inputs[3]` | `conv_transpose.bias` | float32 | `[128]` |
+| `output` | `output` | float32 | `[2, 128, 25, 25]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

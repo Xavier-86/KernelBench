@@ -1,5 +1,15 @@
 # 1/14 Matmul for upper triangular matrices
 
-Simple model that performs matrix multiplication (C = A * B) for upper triangular matrices.
+Compute `A @ B`. Keep the diagonal and upper triangle and set every entry below the diagonal to zero.
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/14_Matmul_for_upper_triangular_matrices.py)
+## Inputs and output
+
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `A` | float32 | `[64, 64]` |
+| `inputs[1]` | `B` | float32 | `[64, 64]` |
+| `output` | `output` | float32 | `[64, 64]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

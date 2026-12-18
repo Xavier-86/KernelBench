@@ -1,10 +1,16 @@
 # 2/40 Matmul Scaling ResidualAdd
 
-A model that performs a matrix multiplication, scaling, and residual addition.
+Compute `x @ matmul.weightᵀ + matmul.bias` for each row. For each linear result `z`, write `0.5 * z + z`.
 
-Args:
-    in_features (int): Number of input features.
-    out_features (int): Number of output features.
-    scaling_factor (float): Scaling factor to apply after matrix multiplication.
+## Inputs and output
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level2/40_Matmul_Scaling_ResidualAdd.py)
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 128]` |
+| `inputs[1]` | `matmul.weight` | float32 | `[1024, 128]` |
+| `inputs[2]` | `matmul.bias` | float32 | `[1024]` |
+| `output` | `output` | float32 | `[2, 1024]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

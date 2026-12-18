@@ -1,16 +1,15 @@
-# 1/69 conv transposed 2D  asymmetric input  asymmetric kernel
+# 1/69 Transposed 2D convolution
 
-Performs a transposed 2D convolution operation with asymmetric input and kernel size.
+Apply NCHW transposed convolution using `conv_transpose2d.weight` with kernel 3×5, stride 1×1, padding 0×0 and dilation 1×1. Use 1 group. Set output padding to 0×0.
 
-Args:
-    in_channels (int): Number of channels in the input tensor.
-    out_channels (int): Number of channels produced by the convolution.
-    kernel_size (tuple): Tuple of integers representing the kernel size (height, width).
-    stride (tuple, optional): Tuple of integers representing the stride of the convolution. Defaults to (1, 1).
-    padding (tuple, optional): Tuple of integers representing the padding applied to the input. Defaults to (0, 0).
-    output_padding (tuple, optional): Tuple of integers representing the additional size added to one side of the output shape. Defaults to (0, 0).
-    dilation (tuple, optional): Tuple of integers representing the spacing between kernel elements. Defaults to (1, 1).
-    groups (int, optional): Number of blocked connections from input channels to output channels. Defaults to 1.
-    bias (bool, optional): If `True`, adds a learnable bias to the output. Defaults to `False`.
+## Inputs and output
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/69_conv_transposed_2D__asymmetric_input__asymmetric_kernel.py)
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 8, 24, 24]` |
+| `inputs[1]` | `conv_transpose2d.weight` | float32 | `[8, 8, 3, 5]` |
+| `output` | `output` | float32 | `[2, 8, 26, 28]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

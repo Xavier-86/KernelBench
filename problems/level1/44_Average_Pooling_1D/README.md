@@ -1,5 +1,14 @@
 # 1/44 Average Pooling 1D
 
-Simple model that performs 1D Average Pooling.
+Apply average pooling per sample and channel with kernel 8, stride 1, padding 4 and dilation 1. Count padded zeros in the average.
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/44_Average_Pooling_1D.py)
+## Inputs and output
+
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 8, 257]` |
+| `output` | `output` | float32 | `[2, 8, 258]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

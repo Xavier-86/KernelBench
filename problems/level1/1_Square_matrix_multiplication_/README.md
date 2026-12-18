@@ -1,5 +1,15 @@
 # 1/1 Square matrix multiplication
 
-Simple model that performs a single square matrix multiplication (C = A * B)
+Compute the matrix product `output[i,j] = sum_k A[i,k] * B[k,j]`.
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/1_Square_matrix_multiplication_.py)
+## Inputs and output
+
+| Argument | Name | Type | Small | Medium | Large |
+| --- | --- | --- | --- | --- | --- |
+| `inputs[0]` | `A` | float32 | `[1, 1]` | `[33, 33]` | `[4096, 4096]` |
+| `inputs[1]` | `B` | float32 | `[1, 1]` | `[33, 33]` | `[4096, 4096]` |
+| `output` | `output` | float32 | `[1, 1]` | `[33, 33]` | `[4096, 4096]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Use the runtime tensor dimensions and write all `output.count` elements for every listed shape.

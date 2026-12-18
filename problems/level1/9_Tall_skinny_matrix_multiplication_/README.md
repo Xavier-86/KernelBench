@@ -1,5 +1,15 @@
 # 1/9 Tall skinny matrix multiplication
 
-Simple model that performs a single matrix multiplication (C = A * B) where one of the matrices is tall and skinny (M >> N or N >> M)
+Compute the matrix product `output[i,j] = sum_k A[i,k] * B[k,j]`.
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/9_Tall_skinny_matrix_multiplication_.py)
+## Inputs and output
+
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `A` | float32 | `[64, 32]` |
+| `inputs[1]` | `B` | float32 | `[32, 64]` |
+| `output` | `output` | float32 | `[64, 64]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

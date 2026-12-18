@@ -1,5 +1,21 @@
 # 2/37 Matmul Swish Sum GroupNorm
 
-A model that performs a matrix multiplication, applies Swish activation, sums with a bias term, and normalizes with GroupNorm.
+Compute `x @ matmul.weightᵀ + matmul.bias` for each row. Apply Swish, add `bias` per feature and apply group normalization with 64 groups.
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level2/37_Matmul_Swish_Sum_GroupNorm.py)
+Normalize each contiguous group of channels or features within a sample, including any spatial axes. Apply the supplied normalization weight and bias per channel or feature. Use `(v - mean) / sqrt(variance + 1e-5)` with population variance before any affine transform. Use `Swish(v) = v * sigmoid(v)`.
+
+## Inputs and output
+
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 128]` |
+| `inputs[1]` | `bias` | float32 | `[1024]` |
+| `inputs[2]` | `matmul.weight` | float32 | `[1024, 128]` |
+| `inputs[3]` | `matmul.bias` | float32 | `[1024]` |
+| `inputs[4]` | `group_norm.weight` | float32 | `[1024]` |
+| `inputs[5]` | `group_norm.bias` | float32 | `[1024]` |
+| `output` | `output` | float32 | `[2, 1024]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

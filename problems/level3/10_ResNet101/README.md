@@ -1,130 +1,134 @@
 # 3/10 ResNet101
 
-Implement a compact forward pass using the supplied local weights.
+Compute the forward pass below for each instance and write the result of the last step to `output`.
 
-## Tensor layout
+## Inputs and output
 
-| Index | Name | Type | Shape |
+| Argument | Name | Type | Shape |
 | --- | --- | --- | --- |
-| `inputs[0]` | image | float32 | [2, 3, 16, 16] |
-| `inputs[1]` | conv0_weight | float32 | [8, 3, 3, 3] |
-| `inputs[2]` | conv0_bias | float32 | [8] |
-| `inputs[3]` | conv2_weight | float32 | [4, 8, 1, 1] |
-| `inputs[4]` | conv2_bias | float32 | [4] |
-| `inputs[5]` | conv4_weight | float32 | [4, 4, 3, 3] |
-| `inputs[6]` | conv4_bias | float32 | [4] |
-| `inputs[7]` | conv6_weight | float32 | [8, 4, 1, 1] |
-| `inputs[8]` | conv6_bias | float32 | [8] |
-| `inputs[9]` | conv9_weight | float32 | [4, 8, 1, 1] |
-| `inputs[10]` | conv9_bias | float32 | [4] |
-| `inputs[11]` | conv11_weight | float32 | [4, 4, 3, 3] |
-| `inputs[12]` | conv11_bias | float32 | [4] |
-| `inputs[13]` | conv13_weight | float32 | [8, 4, 1, 1] |
-| `inputs[14]` | conv13_bias | float32 | [8] |
-| `inputs[15]` | conv17_weight | float32 | [4, 8, 1, 1] |
-| `inputs[16]` | conv17_bias | float32 | [4] |
-| `inputs[17]` | conv19_weight | float32 | [4, 4, 3, 3] |
-| `inputs[18]` | conv19_bias | float32 | [4] |
-| `inputs[19]` | conv21_weight | float32 | [8, 4, 1, 1] |
-| `inputs[20]` | conv21_bias | float32 | [8] |
-| `inputs[21]` | conv24_weight | float32 | [4, 8, 1, 1] |
-| `inputs[22]` | conv24_bias | float32 | [4] |
-| `inputs[23]` | conv26_weight | float32 | [4, 4, 3, 3] |
-| `inputs[24]` | conv26_bias | float32 | [4] |
-| `inputs[25]` | conv28_weight | float32 | [8, 4, 1, 1] |
-| `inputs[26]` | conv28_bias | float32 | [8] |
-| `inputs[27]` | conv32_weight | float32 | [4, 8, 1, 1] |
-| `inputs[28]` | conv32_bias | float32 | [4] |
-| `inputs[29]` | conv34_weight | float32 | [4, 4, 3, 3] |
-| `inputs[30]` | conv34_bias | float32 | [4] |
-| `inputs[31]` | conv36_weight | float32 | [8, 4, 1, 1] |
-| `inputs[32]` | conv36_bias | float32 | [8] |
-| `inputs[33]` | conv39_weight | float32 | [4, 8, 1, 1] |
-| `inputs[34]` | conv39_bias | float32 | [4] |
-| `inputs[35]` | conv41_weight | float32 | [4, 4, 3, 3] |
-| `inputs[36]` | conv41_bias | float32 | [4] |
-| `inputs[37]` | conv43_weight | float32 | [8, 4, 1, 1] |
-| `inputs[38]` | conv43_bias | float32 | [8] |
-| `inputs[39]` | conv47_weight | float32 | [4, 8, 1, 1] |
-| `inputs[40]` | conv47_bias | float32 | [4] |
-| `inputs[41]` | conv49_weight | float32 | [4, 4, 3, 3] |
-| `inputs[42]` | conv49_bias | float32 | [4] |
-| `inputs[43]` | conv51_weight | float32 | [8, 4, 1, 1] |
-| `inputs[44]` | conv51_bias | float32 | [8] |
-| `inputs[45]` | conv54_weight | float32 | [4, 8, 1, 1] |
-| `inputs[46]` | conv54_bias | float32 | [4] |
-| `inputs[47]` | conv56_weight | float32 | [4, 4, 3, 3] |
-| `inputs[48]` | conv56_bias | float32 | [4] |
-| `inputs[49]` | conv58_weight | float32 | [8, 4, 1, 1] |
-| `inputs[50]` | conv58_bias | float32 | [8] |
-| `inputs[51]` | classifier_weight | float32 | [10, 8] |
-| `inputs[52]` | classifier_bias | float32 | [10] |
-| `output` | output | float32 | [2, 10] |
+| `inputs[0]` | `image` | float32 | `[2, 3, 16, 16]` |
+| `inputs[1]` | `conv0_weight` | float32 | `[8, 3, 3, 3]` |
+| `inputs[2]` | `conv0_bias` | float32 | `[8]` |
+| `inputs[3]` | `conv2_weight` | float32 | `[4, 8, 1, 1]` |
+| `inputs[4]` | `conv2_bias` | float32 | `[4]` |
+| `inputs[5]` | `conv4_weight` | float32 | `[4, 4, 3, 3]` |
+| `inputs[6]` | `conv4_bias` | float32 | `[4]` |
+| `inputs[7]` | `conv6_weight` | float32 | `[8, 4, 1, 1]` |
+| `inputs[8]` | `conv6_bias` | float32 | `[8]` |
+| `inputs[9]` | `conv9_weight` | float32 | `[4, 8, 1, 1]` |
+| `inputs[10]` | `conv9_bias` | float32 | `[4]` |
+| `inputs[11]` | `conv11_weight` | float32 | `[4, 4, 3, 3]` |
+| `inputs[12]` | `conv11_bias` | float32 | `[4]` |
+| `inputs[13]` | `conv13_weight` | float32 | `[8, 4, 1, 1]` |
+| `inputs[14]` | `conv13_bias` | float32 | `[8]` |
+| `inputs[15]` | `conv17_weight` | float32 | `[4, 8, 1, 1]` |
+| `inputs[16]` | `conv17_bias` | float32 | `[4]` |
+| `inputs[17]` | `conv19_weight` | float32 | `[4, 4, 3, 3]` |
+| `inputs[18]` | `conv19_bias` | float32 | `[4]` |
+| `inputs[19]` | `conv21_weight` | float32 | `[8, 4, 1, 1]` |
+| `inputs[20]` | `conv21_bias` | float32 | `[8]` |
+| `inputs[21]` | `conv24_weight` | float32 | `[4, 8, 1, 1]` |
+| `inputs[22]` | `conv24_bias` | float32 | `[4]` |
+| `inputs[23]` | `conv26_weight` | float32 | `[4, 4, 3, 3]` |
+| `inputs[24]` | `conv26_bias` | float32 | `[4]` |
+| `inputs[25]` | `conv28_weight` | float32 | `[8, 4, 1, 1]` |
+| `inputs[26]` | `conv28_bias` | float32 | `[8]` |
+| `inputs[27]` | `conv32_weight` | float32 | `[4, 8, 1, 1]` |
+| `inputs[28]` | `conv32_bias` | float32 | `[4]` |
+| `inputs[29]` | `conv34_weight` | float32 | `[4, 4, 3, 3]` |
+| `inputs[30]` | `conv34_bias` | float32 | `[4]` |
+| `inputs[31]` | `conv36_weight` | float32 | `[8, 4, 1, 1]` |
+| `inputs[32]` | `conv36_bias` | float32 | `[8]` |
+| `inputs[33]` | `conv39_weight` | float32 | `[4, 8, 1, 1]` |
+| `inputs[34]` | `conv39_bias` | float32 | `[4]` |
+| `inputs[35]` | `conv41_weight` | float32 | `[4, 4, 3, 3]` |
+| `inputs[36]` | `conv41_bias` | float32 | `[4]` |
+| `inputs[37]` | `conv43_weight` | float32 | `[8, 4, 1, 1]` |
+| `inputs[38]` | `conv43_bias` | float32 | `[8]` |
+| `inputs[39]` | `conv47_weight` | float32 | `[4, 8, 1, 1]` |
+| `inputs[40]` | `conv47_bias` | float32 | `[4]` |
+| `inputs[41]` | `conv49_weight` | float32 | `[4, 4, 3, 3]` |
+| `inputs[42]` | `conv49_bias` | float32 | `[4]` |
+| `inputs[43]` | `conv51_weight` | float32 | `[8, 4, 1, 1]` |
+| `inputs[44]` | `conv51_bias` | float32 | `[8]` |
+| `inputs[45]` | `conv54_weight` | float32 | `[4, 8, 1, 1]` |
+| `inputs[46]` | `conv54_bias` | float32 | `[4]` |
+| `inputs[47]` | `conv56_weight` | float32 | `[4, 4, 3, 3]` |
+| `inputs[48]` | `conv56_bias` | float32 | `[4]` |
+| `inputs[49]` | `conv58_weight` | float32 | `[8, 4, 1, 1]` |
+| `inputs[50]` | `conv58_bias` | float32 | `[8]` |
+| `inputs[51]` | `classifier_weight` | float32 | `[10, 8]` |
+| `inputs[52]` | `classifier_bias` | float32 | `[10]` |
+| `output` | `output` | float32 | `[2, 10]` |
 
 ## Forward pass
 
-1. Apply `conv0` with a 3x3 kernel, stride 1, padding 1 and groups 1.
+For each linear layer, compute `x @ weightᵀ + bias` using the matching parameters.
+
+1. Apply `conv0` to `image` with a 3×3 kernel, stride 1, padding 1 and 1 group.
 2. Apply ReLU.
-3. Apply `conv2` with a 1x1 kernel, stride 1, padding 1 and groups 1.
+3. Apply `conv2` to step 2 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 4. Apply ReLU.
-5. Apply `conv4` with a 3x3 kernel, stride 1, padding 1 and groups 1.
+5. Apply `conv4` to step 4 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 6. Apply ReLU.
-7. Apply `conv6` with a 1x1 kernel, stride 1, padding 1 and groups 1.
-8. Add the residual connection.
+7. Apply `conv6` to step 6 with a 1×1 kernel, stride 1, padding 0 and 1 group.
+8. Add the outputs of steps 2 and 7.
 9. Apply ReLU.
-10. Apply `conv9` with a 1x1 kernel, stride 1, padding 1 and groups 1.
+10. Apply `conv9` to step 9 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 11. Apply ReLU.
-12. Apply `conv11` with a 3x3 kernel, stride 1, padding 1 and groups 1.
+12. Apply `conv11` to step 11 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 13. Apply ReLU.
-14. Apply `conv13` with a 1x1 kernel, stride 1, padding 1 and groups 1.
-15. Add the residual connection.
+14. Apply `conv13` to step 13 with a 1×1 kernel, stride 1, padding 0 and 1 group.
+15. Add the outputs of steps 9 and 14.
 16. Apply ReLU.
-17. Compute `pooled`.
-18. Apply `conv17` with a 1x1 kernel, stride 1, padding 1 and groups 1.
+17. Apply 2×2 max pooling to step 16 with stride 2 and padding 0.
+18. Apply `conv17` to step 17 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 19. Apply ReLU.
-20. Apply `conv19` with a 3x3 kernel, stride 1, padding 1 and groups 1.
+20. Apply `conv19` to step 19 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 21. Apply ReLU.
-22. Apply `conv21` with a 1x1 kernel, stride 1, padding 1 and groups 1.
-23. Add the residual connection.
+22. Apply `conv21` to step 21 with a 1×1 kernel, stride 1, padding 0 and 1 group.
+23. Add the outputs of steps 17 and 22.
 24. Apply ReLU.
-25. Apply `conv24` with a 1x1 kernel, stride 1, padding 1 and groups 1.
+25. Apply `conv24` to step 24 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 26. Apply ReLU.
-27. Apply `conv26` with a 3x3 kernel, stride 1, padding 1 and groups 1.
+27. Apply `conv26` to step 26 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 28. Apply ReLU.
-29. Apply `conv28` with a 1x1 kernel, stride 1, padding 1 and groups 1.
-30. Add the residual connection.
+29. Apply `conv28` to step 28 with a 1×1 kernel, stride 1, padding 0 and 1 group.
+30. Add the outputs of steps 24 and 29.
 31. Apply ReLU.
-32. Compute `pooled`.
-33. Apply `conv32` with a 1x1 kernel, stride 1, padding 1 and groups 1.
+32. Apply 2×2 max pooling to step 31 with stride 2 and padding 0.
+33. Apply `conv32` to step 32 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 34. Apply ReLU.
-35. Apply `conv34` with a 3x3 kernel, stride 1, padding 1 and groups 1.
+35. Apply `conv34` to step 34 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 36. Apply ReLU.
-37. Apply `conv36` with a 1x1 kernel, stride 1, padding 1 and groups 1.
-38. Add the residual connection.
+37. Apply `conv36` to step 36 with a 1×1 kernel, stride 1, padding 0 and 1 group.
+38. Add the outputs of steps 2 and 7.
 39. Apply ReLU.
-40. Apply `conv39` with a 1x1 kernel, stride 1, padding 1 and groups 1.
+40. Apply `conv39` to step 39 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 41. Apply ReLU.
-42. Apply `conv41` with a 3x3 kernel, stride 1, padding 1 and groups 1.
+42. Apply `conv41` to step 41 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 43. Apply ReLU.
-44. Apply `conv43` with a 1x1 kernel, stride 1, padding 1 and groups 1.
-45. Add the residual connection.
+44. Apply `conv43` to step 43 with a 1×1 kernel, stride 1, padding 0 and 1 group.
+45. Add the outputs of steps 39 and 44.
 46. Apply ReLU.
-47. Compute `pooled`.
-48. Apply `conv47` with a 1x1 kernel, stride 1, padding 1 and groups 1.
+47. Apply 2×2 max pooling to step 46 with stride 2 and padding 0.
+48. Apply `conv47` to step 47 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 49. Apply ReLU.
-50. Apply `conv49` with a 3x3 kernel, stride 1, padding 1 and groups 1.
+50. Apply `conv49` to step 49 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 51. Apply ReLU.
-52. Apply `conv51` with a 1x1 kernel, stride 1, padding 1 and groups 1.
-53. Add the residual connection.
+52. Apply `conv51` to step 51 with a 1×1 kernel, stride 1, padding 0 and 1 group.
+53. Add the outputs of steps 47 and 52.
 54. Apply ReLU.
-55. Apply `conv54` with a 1x1 kernel, stride 1, padding 1 and groups 1.
+55. Apply `conv54` to step 54 with a 1×1 kernel, stride 1, padding 0 and 1 group.
 56. Apply ReLU.
-57. Apply `conv56` with a 3x3 kernel, stride 1, padding 1 and groups 1.
+57. Apply `conv56` to step 56 with a 3×3 kernel, stride 1, padding 1 and 1 group.
 58. Apply ReLU.
-59. Apply `conv58` with a 1x1 kernel, stride 1, padding 1 and groups 1.
-60. Add the residual connection.
+59. Apply `conv58` to step 58 with a 1×1 kernel, stride 1, padding 0 and 1 group.
+60. Add the outputs of steps 54 and 59.
 61. Apply ReLU.
-62. Compute `pooled`.
+62. Apply 2×2 average pooling to step 61 with stride 2 and padding 0.
 63. Apply the final linear classifier.
 
-[CUDA reference](reference.cu) · [Upstream workload](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level3/10_ResNet101.py)
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

@@ -1,19 +1,15 @@
-# 1/85 conv depthwise 2D asymmetric input asymmetric kernel
+# 1/85 Depthwise 2D convolution
 
-Performs a depthwise 2D convolution with asymmetric input and asymmetric kernel.
+Apply NCHW cross-correlation using `conv2d.weight` with kernel 3×7, stride 1×1, padding 0×0 and dilation 1×1. Use 8 groups.
 
-Args:
-    in_channels (int): Number of channels in the input tensor.
-    out_channels (int): Number of channels produced by the convolution.
-    kernel_size_h (int): Height of the convolution kernel.
-    kernel_size_w (int): Width of the convolution kernel.
-    stride_h (int, optional): Stride of the convolution in height dimension. Defaults to 1.
-    stride_w (int, optional): Stride of the convolution in width dimension. Defaults to 1.
-    padding_h (int, optional): Padding applied to the input in height dimension. Defaults to 0.
-    padding_w (int, optional): Padding applied to the input in width dimension. Defaults to 0.
-    dilation_h (int, optional): Spacing between kernel elements in height dimension. Defaults to 1.
-    dilation_w (int, optional): Spacing between kernel elements in width dimension. Defaults to 1.
-    groups (int, optional): Number of blocked connections from input channels to output channels. Defaults to 1.
-    bias (bool, optional): If `True`, adds a learnable bias to the output. Defaults to `False`.
+## Inputs and output
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/85_conv_depthwise_2D_asymmetric_input_asymmetric_kernel.py)
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 8, 24, 24]` |
+| `inputs[1]` | `conv2d.weight` | float32 | `[8, 1, 3, 7]` |
+| `output` | `output` | float32 | `[2, 8, 22, 18]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

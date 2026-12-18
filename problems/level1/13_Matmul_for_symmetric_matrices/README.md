@@ -1,5 +1,15 @@
 # 1/13 Matmul for symmetric matrices
 
-Simple model that performs a single matrix multiplication (C = A * B) with A and B being symmetric matrices.
+Multiply `A` by `B` and write the full product, including both triangles.
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/13_Matmul_for_symmetric_matrices.py)
+## Inputs and output
+
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `A` | float32 | `[64, 64]` |
+| `inputs[1]` | `B` | float32 | `[64, 64]` |
+| `output` | `output` | float32 | `[64, 64]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

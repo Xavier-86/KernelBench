@@ -1,5 +1,14 @@
 # 1/31 ELU
 
-Simple model that performs an ELU activation.
+Keep positive elements and replace each other element with `exp(x) - 1`.
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/31_ELU.py)
+## Inputs and output
+
+| Argument | Name | Type | Bench shape | Check shape |
+| --- | --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[4096, 393216]` | `[256, 393216]` |
+| `output` | `output` | float32 | `[4096, 393216]` | `[256, 393216]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Use the runtime tensor dimensions and write all `output.count` elements for every listed shape.

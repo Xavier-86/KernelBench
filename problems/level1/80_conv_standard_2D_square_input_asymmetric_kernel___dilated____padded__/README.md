@@ -1,14 +1,15 @@
-# 1/80 conv standard 2D square input asymmetric kernel   dilated    padded
+# 1/80 Standard 2D convolution
 
-Performs a standard 2D convolution operation with square input and asymmetric kernel, with dilation and padding.
+Apply NCHW cross-correlation using `conv2d.weight` with kernel 5×9, stride 1×1, padding 2×4 and dilation 2×3. Use 1 group.
 
-Args:
-    in_channels (int): Number of channels in the input tensor.
-    out_channels (int): Number of channels produced by the convolution.
-    kernel_size (tuple): Size of the convolution kernel (height, width). 
-    stride (int, optional): Stride of the convolution. Defaults to 1.
-    padding (tuple, optional): Padding applied to the input (top/bottom, left/right). Defaults to (0, 0).
-    dilation (tuple, optional): Spacing between kernel elements (height, width). Defaults to (1, 1).
-    bias (bool, optional): If `True`, adds a learnable bias to the output. Defaults to `False`.
+## Inputs and output
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/80_conv_standard_2D_square_input_asymmetric_kernel___dilated____padded__.py)
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `x` | float32 | `[2, 8, 24, 24]` |
+| `inputs[1]` | `conv2d.weight` | float32 | `[8, 8, 5, 9]` |
+| `output` | `output` | float32 | `[2, 8, 20, 8]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.

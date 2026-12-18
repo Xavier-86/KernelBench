@@ -1,5 +1,15 @@
 # 1/15 Matmul for lower triangular matrices
 
-Simple model that performs a matrix multiplication (C = A * B) where A and B are lower triangular matrices. 
+Compute `A @ B`. Keep the diagonal and lower triangle and set every entry above the diagonal to zero.
 
-[Original KernelBench problem](https://github.com/ScalingIntelligence/KernelBench/blob/main/KernelBench/level1/15_Matmul_for_lower_triangular_matrices.py)
+## Inputs and output
+
+| Argument | Name | Type | Shape |
+| --- | --- | --- | --- |
+| `inputs[0]` | `A` | float32 | `[64, 64]` |
+| `inputs[1]` | `B` | float32 | `[64, 64]` |
+| `output` | `output` | float32 | `[64, 64]` |
+
+## CUDA implementation
+
+Implement `void solve(const Tensor* inputs, Tensor output, cudaStream_t stream)` in `solution.cu`. Launch kernels on `stream` and leave all inputs unchanged. Shapes are per instance. For each instance `b`, read each tensor at offset `b * tensor.count` and write `output.count` elements at offset `b * output.count`. Process all `output.instances` instances independently.
